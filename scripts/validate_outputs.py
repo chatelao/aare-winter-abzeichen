@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Validate all 8 badge directories, Ink/Stitch SVG namespaces, and generated site outputs."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_FILE = ROOT / "data" / "badges.json"
+INKSTITCH_NS = "http://inkstitch.org/namespace"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Validate badge SVGs and built GitHub Pages site.")
+    parser.add_argument("--site", default="_site", help="Path to built site directory")
+    args = parser.parse_args()
+
+    site_dir = Path(args.site)
+    if not site_dir.is_absolute():
+        site_dir = ROOT / site_dir
+
+    data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    errors: list[str] = []
+
+    for badge in data["badges"]:
+        slug = badge["slug"]
+        bdir = ROOT / "badges" / slug
+        for fname in ("original.png", "zonierung.svg", "abzeichen.svg"):
+            p = bdir / fname
+            if not p.is_file() or p.stat().st_size == 0:
+                errors.append(f"Missing or empty source file: {p}")
+
+        # XML + Ink/Stitch namespace check
+        ink_svg = bdir / "abzeichen.svg"
+        if ink_svg.is_file():
+            try:
+                tree = ET.parse(ink_svg)
+                root_el = tree.getroot()
+                ink_attrs = [
+                    k for el in root_el.iter() for k in el.attrib if k.startswith(f"{{{INKSTITCH_NS}}}")
+                ]
+                if len(ink_attrs) < 5:
+                    errors.append(f"{ink_svg}: expected >=5 inkstitch:* attributes, found {len(ink_attrs)}")
+            except ET.ParseError as exc:
+                errors.append(f"{ink_svg}: XML parse error: {exc}")
+
+        zon_svg = bdir / "zonierung.svg"
+        if zon_svg.is_file():
+            try:
+                ET.parse(zon_svg)
+            except ET.ParseError as exc:
+                errors.append(f"{zon_svg}: XML parse error: {exc}")
+
+        # Site outputs
+        for rel in (
+            f"badges/{slug}/original.png",
+            f"badges/{slug}/zonierung.svg",
+            f"badges/{slug}/abzeichen.svg",
+            f"rendered/{slug}.png",
+        ):
+            p = site_dir / rel
+            if not p.is_file() or p.stat().st_size < 200:
+                errors.append(f"Missing or tiny site asset: {p}")
+
+    index_html = site_dir / "index.html"
+    if not index_html.is_file() or index_html.stat().st_size < 1000:
+        errors.append(f"Missing or tiny site index: {index_html}")
+
+    if errors:
+        print("[validate] FAILED:", file=sys.stderr)
+        for e in errors:
+            print(f"  - {e}", file=sys.stderr)
+        return 1
+
+    print(f"[validate] OK — all {len(data['badges'])} badges, SVGs, and site outputs verified.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
