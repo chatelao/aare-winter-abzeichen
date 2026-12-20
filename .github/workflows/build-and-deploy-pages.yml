@@ -43,17 +43,13 @@ jobs:
           cache: "pip"
           cache-dependency-path: requirements.txt
 
-      - name: Cache APT & Ink/Stitch installer
+      - name: Cache Ink/Stitch installer
         uses: actions/cache@v4
         with:
-          path: |
-            /var/cache/apt/archives
-            !/var/cache/apt/archives/lock
-            /tmp/inkstitch-cache
-          key: ${{ runner.os }}-inkstitch-v3.1.0-pages-v1-${{ hashFiles('requirements.txt', '.github/workflows/build-and-deploy-pages.yml') }}
+          path: /tmp/inkstitch-cache
+          key: ${{ runner.os }}-inkstitch-v3.3.0-amd64-${{ hashFiles('.github/workflows/build-and-deploy-pages.yml') }}
           restore-keys: |
-            ${{ runner.os }}-inkstitch-v3.1.0-pages-v1-
-            ${{ runner.os }}-inkstitch-
+            ${{ runner.os }}-inkstitch-v3.3.0-amd64-
 
       - name: Install Inkscape, librsvg & Xvfb
         shell: bash
@@ -70,8 +66,9 @@ jobs:
       - name: Install Ink/Stitch Linux release (cached when available)
         shell: bash
         env:
-          RENDER_ENGINE: ${{ inputs.render_engine || 'auto' }}
-          INKSTITCH_VERSION: "v3.1.0"
+          RENDER_ENGINE: ${{ inputs.render_engine || 'native' }}
+          INKSTITCH_VERSION: "v3.3.0"
+          INKSTITCH_DEB: "inkstitch_3.3.0_amd64.deb"
         run: |
           set -euo pipefail
           if [[ "${RENDER_ENGINE}" == "preview" ]]; then
@@ -79,25 +76,19 @@ jobs:
             exit 0
           fi
           mkdir -p /tmp/inkstitch-cache
-          CACHED_DEB="/tmp/inkstitch-cache/inkstitch-${INKSTITCH_VERSION}-linux.deb"
-          DEB_URL="https://github.com/inkstitch/inkstitch/releases/download/${INKSTITCH_VERSION}/inkstitch-${INKSTITCH_VERSION}-linux.deb"
+          CACHED_DEB="/tmp/inkstitch-cache/${INKSTITCH_DEB}"
+          DEB_URL="https://github.com/inkstitch/inkstitch/releases/download/${INKSTITCH_VERSION}/${INKSTITCH_DEB}"
           if [[ ! -s "${CACHED_DEB}" ]]; then
-            if ! curl -fsSL -o "${CACHED_DEB}.tmp" "${DEB_URL}"; then
-              rm -f "${CACHED_DEB}.tmp"
-              echo "::warning::Could not download ${DEB_URL}."
-              if [[ "${RENDER_ENGINE}" == "native" ]]; then
-                exit 1
-              fi
-              exit 0
-            fi
+            echo "Downloading ${DEB_URL}..."
+            curl -fsSL -o "${CACHED_DEB}.tmp" "${DEB_URL}"
             mv "${CACHED_DEB}.tmp" "${CACHED_DEB}"
+          else
+            echo "Using cached ${CACHED_DEB}"
           fi
-          if ! sudo apt-get install -y "${CACHED_DEB}"; then
-            echo "::warning::Failed to install ${CACHED_DEB}."
-            if [[ "${RENDER_ENGINE}" == "native" ]]; then
-              exit 1
-            fi
-          fi
+          sudo apt-get install -y --no-install-recommends "${CACHED_DEB}"
+          echo "Searching for inkstitch binary:"
+          find /usr /opt -maxdepth 6 -name "inkstitch" -type f -executable 2>/dev/null || true
+          ls -la /usr/share/inkscape/extensions/inkstitch/ 2>/dev/null || true
 
       - name: Install Python dependencies
         shell: bash
@@ -109,10 +100,10 @@ jobs:
       - name: Render all 8 badges from Ink/Stitch SVGs
         shell: bash
         env:
-          RENDER_ENGINE: ${{ inputs.render_engine || 'auto' }}
+          RENDER_ENGINE: ${{ inputs.render_engine || 'native' }}
         run: |
           set -euo pipefail
-          xvfb-run -a python scripts/render_badges.py --mode "${RENDER_ENGINE:-auto}"
+          xvfb-run -a python scripts/render_badges.py --mode "${RENDER_ENGINE:-native}"
 
       - name: Build static GitHub Pages gallery
         shell: bash

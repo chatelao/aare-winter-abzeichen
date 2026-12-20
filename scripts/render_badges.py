@@ -86,9 +86,15 @@ def try_render_native_inkstitch(inkstitch_bin: str, svg_path: Path, png_out: Pat
     try:
         # 1) Compile machine-ready DST file
         dst_cmd = [inkstitch_bin, "--extension=output_dst", str(svg_path)]
-        res_dst = subprocess.run(dst_cmd, capture_output=True, timeout=90)
+        res_dst = subprocess.run(dst_cmd, capture_output=True, timeout=120)
         if res_dst.returncode == 0 and len(res_dst.stdout) > 512:
             dst_out.write_bytes(res_dst.stdout)
+        else:
+            print(
+                f"[WARN] DST compile returned rc={res_dst.returncode}, bytes={len(res_dst.stdout)} "
+                f"for {svg_path.name}: {res_dst.stderr.decode('utf-8', 'replace')[-600:]}",
+                file=sys.stderr,
+            )
 
         # 2) Generate realistic 3D stitch plan SVG
         prev_cmd = [
@@ -100,11 +106,21 @@ def try_render_native_inkstitch(inkstitch_bin: str, svg_path: Path, png_out: Pat
         ]
         res_prev = subprocess.run(prev_cmd, capture_output=True, timeout=120)
         if res_prev.returncode != 0 or b"<svg" not in res_prev.stdout:
+            print(
+                f"[ERROR] stitch_plan_preview failed rc={res_prev.returncode}, bytes={len(res_prev.stdout)} "
+                f"for {svg_path.name}\n"
+                f"  stderr: {res_prev.stderr.decode('utf-8', 'replace')[-1000:]}\n"
+                f"  stdout_head: {res_prev.stdout[:300].decode('utf-8', 'replace')}",
+                file=sys.stderr,
+            )
             return False
         realistic_svg.write_bytes(res_prev.stdout)
 
         # 3) Rasterize realistic SVG to PNG
-        return rasterize_svg(realistic_svg, png_out, width=900)
+        ok = rasterize_svg(realistic_svg, png_out, width=900)
+        if not ok:
+            print(f"[ERROR] Failed to rasterize {realistic_svg} ({realistic_svg.stat().st_size} bytes)", file=sys.stderr)
+        return ok
     except Exception as exc:
         print(f"[WARN] Native Ink/Stitch render failed for {svg_path}: {exc}", file=sys.stderr)
         return False
