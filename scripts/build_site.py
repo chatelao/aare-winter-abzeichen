@@ -142,6 +142,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build GitHub Pages site for Aare winter badges.")
     parser.add_argument("--output", default="_site", help="Output directory for static site")
     parser.add_argument("--version", default="local-dev", help="Build version or commit SHA")
+    parser.add_argument("--badges", default="", help="Comma-separated list of badge slugs to include")
     args = parser.parse_args()
 
     out_dir = Path(args.output)
@@ -152,6 +153,8 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    selected = [s.strip() for s in args.badges.split(",") if s.strip()]
+    badges = [b for b in data["badges"] if not selected or b["slug"] in selected]
     manifest_path = BUILD_DIR / "render_manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.is_file() else {"badges": {}}
 
@@ -160,7 +163,7 @@ def main() -> int:
     native_count = 0
     dst_count = 0
 
-    for badge in data["badges"]:
+    for badge in badges:
         slug = badge["slug"]
         bsrc = BADGES_DIR / slug
         bdst = out_dir / "badges" / slug
@@ -497,10 +500,10 @@ def main() -> int:
       <h1>Aare-Winterabzeichen (8°C–1°C)</h1>
       <p>Automatisch aus Ink/Stitch-SVG-Dateien gerenderte Übersicht aller 8 Abzeichen: vom KI-Originalbild über die abgeleitete Zonierung bis zum fertigen Stickresultat.</p>
       <div class="stats">
-        <div class="stat"><strong>{len(data['badges'])}</strong> Abzeichen</div>
+        <div class="stat"><strong>{len(badges)}</strong> Abzeichen</div>
         <div class="stat"><strong>{dims['diamond_side']:.0f} × {dims['diamond_side']:.0f} mm</strong> Raute (R {dims['corner_radius']:.1f} mm)</div>
         <div class="stat"><strong>{rules['color_changes_per_patch']}</strong> Farbwechsel / Patch</div>
-        <div class="stat"><strong>{native_count}/{len(data['badges'])}</strong> Ink/Stitch-Render</div>
+        <div class="stat"><strong>{native_count}/{len(badges)}</strong> Ink/Stitch-Render</div>
         <div class="stat"><strong>{dst_count}</strong> DST-Dateien</div>
       </div>
     </div>

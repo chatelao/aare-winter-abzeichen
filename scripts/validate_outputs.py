@@ -17,6 +17,7 @@ INKSTITCH_NS = "http://inkstitch.org/namespace"
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate badge SVGs and built GitHub Pages site.")
     parser.add_argument("--site", default="_site", help="Path to built site directory")
+    parser.add_argument("--badges", default="", help="Comma-separated list of badge slugs to validate")
     args = parser.parse_args()
 
     site_dir = Path(args.site)
@@ -24,9 +25,11 @@ def main() -> int:
         site_dir = ROOT / site_dir
 
     data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    selected = [s.strip() for s in args.badges.split(",") if s.strip()]
+    badges = [b for b in data["badges"] if not selected or b["slug"] in selected]
     errors: list[str] = []
 
-    for badge in data["badges"]:
+    for badge in badges:
         slug = badge["slug"]
         bdir = ROOT / "badges" / slug
         for fname in ("original.png", "zonierung.svg", "abzeichen.svg"):
@@ -79,7 +82,7 @@ def main() -> int:
             print(f"  - {e}", file=sys.stderr)
         return 1
 
-    print(f"[validate] OK — all {len(data['badges'])} badges, SVGs, and site outputs verified.")
+    print(f"[validate] OK — all {len(badges)} badge(s), SVGs, and site outputs verified.")
     return 0
 
 

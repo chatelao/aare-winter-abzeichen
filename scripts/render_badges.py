@@ -118,7 +118,18 @@ def try_render_native_inkstitch(inkstitch_bin: str, svg_path: Path, png_out: Pat
                 file=sys.stderr,
             )
             return False
-        realistic_svg.write_bytes(res_prev.stdout)
+        realistic_svg_text = res_prev.stdout.decode("utf-8", errors="replace")
+        # Keep the un-embroidered twill reference fabric visible behind the 3D stitch plan
+        if 'id="layer_00_twill_stoff"' in realistic_svg_text:
+            import re
+            realistic_svg_text = re.sub(
+                r'(<g[^>]*id="layer_00_twill_stoff"[^>]*style=")[^"]*(")',
+                r'\1display:inline\2',
+                realistic_svg_text,
+            )
+            realistic_svg.write_text(realistic_svg_text, encoding="utf-8")
+        else:
+            realistic_svg.write_bytes(res_prev.stdout)
         print(
             f"  [inkstitch-svg] {svg_path.parent.name}: {len(res_prev.stdout) // 1024} KB realistic SVG",
             flush=True,
@@ -135,8 +146,13 @@ def try_render_native_inkstitch(inkstitch_bin: str, svg_path: Path, png_out: Pat
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Render all 8 Aare winter badges from Ink/Stitch SVGs.")
+    parser = argparse.ArgumentParser(description="Render Aare winter badges from Ink/Stitch SVGs.")
     parser.add_argument("--mode", choices=["auto", "native", "preview"], default="auto")
+    parser.add_argument(
+        "--badges",
+        default="",
+        help="Comma-separated list of badge slugs to render (default: all badges in data/badges.json)",
+    )
     args = parser.parse_args()
 
     RENDERED_DIR.mkdir(parents=True, exist_ok=True)
@@ -144,15 +160,21 @@ def main() -> int:
     ZON_PNG_DIR.mkdir(parents=True, exist_ok=True)
 
     data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    selected = [s.strip() for s in args.badges.split(",") if s.strip()]
+    badges = [b for b in data["badges"] if not selected or b["slug"] in selected]
+    if not badges:
+        print(f"[ERROR] No matching badges for --badges={args.badges!r}", file=sys.stderr)
+        return 1
+
     inkstitch_bin = find_inkstitch_bin()
-    print(f"[render] mode={args.mode}, inkstitch_bin={inkstitch_bin or 'NOT_FOUND'}")
+    print(f"[render] mode={args.mode}, badges={[b['slug'] for b in badges]}, inkstitch_bin={inkstitch_bin or 'NOT_FOUND'}")
 
     if args.mode == "native" and not inkstitch_bin:
         print("[ERROR] --mode native requested, but Ink/Stitch binary was not found.", file=sys.stderr)
         return 2
 
     provenance: dict[str, dict] = {}
-    for badge in data["badges"]:
+    for badge in badges:
         slug = badge["slug"]
         bdir = BADGES_DIR / slug
         svg_path = bdir / "abzeichen.svg"
