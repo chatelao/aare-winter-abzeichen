@@ -13,7 +13,7 @@ Stickkonzept und Zonierungsbegründung für das Aare-Winterabzeichen **1°C Eisv
 
 ## Eckdaten & Farben
 
-- **Format:** 40.0 × 40.0 mm Raute (Diagonale 54.4 mm, Eckenradius 2.5 mm)
+- **Format:** 50.0 × 50.0 mm Raute (Diagonale 68.6 mm, Eckenradius 2.5 mm)
 - **Stabilisierung:** 2× Cut-Away 80 g/m² gekreuzt
 - **Farbwechsel:** exakt **1** pro Patch (Basis → Motiv & Kettelrand)
 - **Basisgarn (Farbe 1):** Orange (`#ED560E`)
@@ -31,7 +31,7 @@ Der Eisvogel trägt zwei Sonderregeln: Er ist das **einzige Abzeichen**, bei dem
 | Schritt | Garnfarbe | Zone / Element | Fläche / Linie | Stichart & Parameter | Warum genau so? |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **01** | Orange (`#ED560E`) | Vlies-Fixierstich | Geschlossene Innenkante | Geradstich 2,5 mm | Verhindert Verrutschen der feinen, langen Schnabelspitze |
-| **02** | Orange (`#ED560E`) | Hintergrund-Raute | 16 cm² Raute | Underlay -45° (0,80 mm); Tatami +45° (0,25 mm) | Intensive orange Hintergrundfläche für 1°C-Stufe |
+| **02** | Orange (`#ED560E`) | Hintergrund-Raute | 25 cm² Raute | Underlay -45° (0,80 mm); Tatami +45° (0,25 mm) | Intensive orange Hintergrundfläche für 1°C-Stufe |
 | **03** | Goldgelb (`#F0BF2C`) | Motiv-Unterlage Eisvogel | Körper, Flügel, Kopf | Edge-Run + dichtes Tatami-Underlay +45° (0,65 mm) | Engeres Underlay (0,65 mm) zwingend für volle Gelb-Deckung auf Orange |
 | **04a** | Goldgelb (`#F0BF2C`) | Gewölbte Brust & Kopf | Vorderkörper | Tatami -45° (Deckdichte 0,21 mm) | Verhindert Durchschimmern von Orange |
 | **04b** | Goldgelb (`#F0BF2C`) | Angelegter Flügel | Fläche + orange Konturlinie | Tatami -65° (Deckdichte 0,21 mm) | 20°-Winkelwechsel trennt Flügel plastisch von Brust |

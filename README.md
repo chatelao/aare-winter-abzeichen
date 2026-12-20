@@ -8,9 +8,10 @@ Jedes Abzeichen besitzt unter `badges/<nr-name>/` ein eigenes Verzeichnis mit dr
 
 | Datei | Beschreibung |
 | :--- | :--- |
-| `original.png` | KI-generiertes Originalbild als Vorlage (40×40 mm Raute, 2 Farben) |
+| `original.png` | KI-generiertes Originalbild als Vorlage (50×50 mm Raute, 2 Farben) |
 | `zonierung.svg` | Abgeleitete Zonierungsgrafik mit Stichzonen, Winkeln und Legende |
 | `abzeichen.svg` | Effektive Ink/Stitch-Datei mit Layern 01–06, `inkstitch:*`-Parametern & genau 1 Farbwechsel |
+| `README.md` | Begründung, warum jede Zone des Abzeichens genau so gestickt wird |
 
 ## Die 8 Abzeichen
 
@@ -27,7 +28,7 @@ Jedes Abzeichen besitzt unter `badges/<nr-name>/` ein eigenes Verzeichnis mit dr
 
 Der Workflow `.github/workflows/build-and-deploy-pages.yml`:
 
-1. Rendert bei jedem Push auf `main` (oder manuell per `workflow_dispatch`) alle 8 `badges/*/abzeichen.svg` via Ink/Stitch CLI (`v3.1.0`) und Inkscape (inkl. `.dst`-Export; Fallback auf SVG-Rastervorschau im `auto`-Modus).
+1. Rendert bei jedem Push auf `main` (oder manuell per `workflow_dispatch`) alle 8 `badges/*/abzeichen.svg` nativ via Ink/Stitch CLI (`v3.3.0`) und Inkscape (inkl. `.dst`-Export).
 2. Baut eine statische Vergleichs-Galerie (`_site/index.html`) mit **KI-Originalbild → Zonierung → Ink/Stitch-Resultat**, Download-Links und ausklappbaren Nähschritten aus `data/badges.json`.
 3. Validiert alle XML-/Ink/Stitch-Namespaces und Artefakte (`scripts/validate_outputs.py`).
 4. Veröffentlicht die Seite automatisch auf **GitHub Pages** (`Settings → Pages → Source: GitHub Actions`).

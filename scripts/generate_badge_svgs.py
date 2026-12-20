@@ -27,9 +27,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = ROOT / "data" / "badges.json"
 BADGES_DIR = ROOT / "badges"
 
-# Canvas dimensions in mm (56 x 56 mm holds a 40 x 40 mm rotated square diamond)
-CANVAS_MM = 56.0
-DIAMOND_SIDE_MM = 40.0
+# Canvas dimensions in mm (72 x 72 mm holds a 50 x 50 mm rotated square diamond)
+CANVAS_MM = 72.0
+DIAMOND_SIDE_MM = 50.0
 CORNER_RADIUS_MM = 2.5
 VIEW_HALF = CANVAS_MM / 2.0
 
@@ -170,7 +170,7 @@ def segment_motif_mask(img_rgb: np.ndarray, badge: dict) -> tuple[np.ndarray, np
     pcx = (x0 + x1) / 2.0
     pcy = (y0 + y1) / 2.0
     psize = max(x1 - x0, y1 - y0)
-    target_diag_mm = 52.8  # fits cleanly inside the 54.4 mm outer diagonal
+    target_diag_mm = 66.8  # fits cleanly inside the 68.6 mm outer diagonal
     scale = target_diag_mm / max(1.0, psize)
 
     meta = {
@@ -216,14 +216,16 @@ def extract_zone_paths(motif_mask: np.ndarray, meta: dict, temp_position: str) -
             x, y, bw, bh = cv2.boundingRect(cnt)
             cx_mm, cy_mm = to_mm(x + bw / 2.0, y + bh / 2.0)
 
+        nx = (cx_mm - VIEW_HALF) / DIAMOND_SIDE_MM
+        ny = (cy_mm - VIEW_HALF) / DIAMOND_SIDE_MM
         is_temp = False
         if temp_position == "right":
             # 1°C Eisvogel has text in the right diamond corner
-            if cx_mm > 36.2 and 21.0 < cy_mm < 36.5:
+            if nx > 0.205 and -0.175 < ny < 0.2125:
                 is_temp = True
         else:
             # All other badges have temperature text in the top diamond corner
-            if cy_mm < 15.8 and 19.5 < cx_mm < 36.5:
+            if ny < -0.305 and -0.2125 < nx < 0.2125:
                 is_temp = True
 
         parts = [outer_d]
@@ -274,7 +276,7 @@ def build_inkstitch_svg(badge: dict, motif_paths: list[str], temp_paths: list[st
         f'     width="{CANVAS_MM:.1f}mm" height="{CANVAS_MM:.1f}mm"',
         f'     viewBox="0 0 {CANVAS_MM:.1f} {CANVAS_MM:.1f}">',
         f'  <title>{html.escape("Aare-Winterabzeichen " + badge["title"] + " (Ink/Stitch)")}</title>',
-        f'  <desc>{html.escape(f"40,0 x 40,0 mm Raute, Eckenradius 2,5 mm, 1 Farbwechsel: {base_c} -> {motif_c}. " + badge["notes"])}</desc>',
+        f'  <desc>{html.escape(f"50,0 x 50,0 mm Raute, Eckenradius 2,5 mm, 1 Farbwechsel: {base_c} -> {motif_c}. " + badge["notes"])}</desc>',
         "  <metadata>",
         "    <inkstitch:inkstitch_svg_version>4</inkstitch:inkstitch_svg_version>",
         "  </metadata>",
@@ -393,7 +395,7 @@ def build_zonierung_svg(badge: dict, motif_paths: list[str], temp_paths: list[st
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<svg xmlns="http://www.w3.org/2000/svg"',
-        '     width="98mm" height="64mm" viewBox="0 0 98 64">',
+        '     width="114mm" height="78mm" viewBox="0 0 114 78">',
         f'  <title>{html.escape("Zonierung: Aare-Winterabzeichen " + badge["title"])}</title>',
         "  <defs>",
         f'    <clipPath id="zclip_{badge["slug"]}"><path d="{outer_d}" /></clipPath>',
@@ -402,10 +404,10 @@ def build_zonierung_svg(badge: dict, motif_paths: list[str], temp_paths: list[st
         "  </defs>",
         "",
         '  <!-- Background Card -->',
-        '  <rect x="0" y="0" width="98" height="64" rx="3" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.4" />',
+        '  <rect x="0" y="0" width="114" height="78" rx="3" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.4" />',
         "",
         '  <!-- Left: Badge Zoning Diagram -->',
-        '  <g transform="translate(2, 2.5)">',
+        '  <g transform="translate(1, 1)">',
         f'    <path d="{outer_d}" fill="{z_base}" fill-opacity="0.88" stroke="none" />',
         f'    <path d="{outer_d}" fill="url(#hatch_base)" stroke="none" />',
         f'    <path d="{fix_d}" fill="none" stroke="{z_fix}" stroke-width="0.42" stroke-dasharray="1.4,0.9" />',
@@ -426,12 +428,12 @@ def build_zonierung_svg(badge: dict, motif_paths: list[str], temp_paths: list[st
 
     lines += [
         f'    <path d="{border_d}" fill="none" stroke="{z_border}" stroke-width="2.1" stroke-opacity="0.9" stroke-linejoin="round" />',
-        '    <text x="28" y="59.2" font-family="DejaVu Sans, sans-serif" font-size="2.2" fill="#475569" text-anchor="middle">'
-        '40,0 × 40,0 mm Raute · 1 Farbwechsel</text>',
+        f'    <text x="{VIEW_HALF:.1f}" y="74.2" font-family="DejaVu Sans, sans-serif" font-size="2.3" fill="#475569" text-anchor="middle">'
+        '50,0 × 50,0 mm Raute · 1 Farbwechsel</text>',
         "  </g>",
         "",
         '  <!-- Right: Zoning Legend -->',
-        '  <g transform="translate(60, 8.5)" font-family="DejaVu Sans, sans-serif">',
+        '  <g transform="translate(75, 14)" font-family="DejaVu Sans, sans-serif">',
         f'    <text x="0" y="0" font-size="3.1" font-weight="bold" fill="#0f172a">{html.escape(badge["title"])}</text>',
         '    <text x="0" y="3.8" font-size="2.1" fill="#64748b">Stichzonen &amp; Winkel</text>',
         '    <line x1="0" y1="6" x2="34" y2="6" stroke="#cbd5e1" stroke-width="0.3" />',

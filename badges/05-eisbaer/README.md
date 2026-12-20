@@ -13,7 +13,7 @@ Stickkonzept und Zonierungsbegründung für das Aare-Winterabzeichen **5°C Eisb
 
 ## Eckdaten & Farben
 
-- **Format:** 40.0 × 40.0 mm Raute (Diagonale 54.4 mm, Eckenradius 2.5 mm)
+- **Format:** 50.0 × 50.0 mm Raute (Diagonale 68.6 mm, Eckenradius 2.5 mm)
 - **Stabilisierung:** 2× Cut-Away 80 g/m² gekreuzt
 - **Farbwechsel:** exakt **1** pro Patch (Basis → Motiv & Kettelrand)
 - **Basisgarn (Farbe 1):** Gelb (`#F5B417`)
@@ -31,7 +31,7 @@ Beim Eisbären muss eine grosse orange Motivfläche auf hellem Gelb gleichmässi
 | Schritt | Garnfarbe | Zone / Element | Fläche / Linie | Stichart & Parameter | Warum genau so? |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **01** | Gelb (`#F5B417`) | Vlies-Fixierstich | Geschlossene Innenkante | Geradstich 2,5 mm | Stabilisiert gegen Zug der grossen Bären-Füllfläche |
-| **02** | Gelb (`#F5B417`) | Hintergrund-Raute | 16 cm² Raute | Underlay -45° (0,80 mm); Tatami +45° (0,25 mm) | Hohe Gelb-Deckkraft ohne graues Durchschimmern (weisser Unterfaden) |
+| **02** | Gelb (`#F5B417`) | Hintergrund-Raute | 25 cm² Raute | Underlay -45° (0,80 mm); Tatami +45° (0,25 mm) | Hohe Gelb-Deckkraft ohne graues Durchschimmern (weisser Unterfaden) |
 | **03** | Orange (`#DD6311`) | Motiv-Unterlage Eisbär | Körper, Beine | Edge-Run + Kreuz-Tatami-Underlay (+15°, 0,75 mm) | Trägt grosse Fellfläche gleichmässig ohne Einsinken an Beinansätzen |
 | **04a** | Orange (`#DD6311`) | Körper, Schulterbuckel & Beine | Fläche + 0,6 mm Schattenfuge | Tatami -75° (0,22 mm, Pull +0,20 mm) + Kontur | Steiler Winkel imitiert Winterfell; Schattenfuge zeigt Schrittbewegung |
 | **04b** | Orange (`#DD6311`) | Kopf, Schnauze & Ohr | Seitenprofil nach links | Tatami + kleines rundes Satin-Ohr | Klare Gesichtszeichnung im Seitenprofil nach links |

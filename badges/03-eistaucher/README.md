@@ -13,7 +13,7 @@ Stickkonzept und Zonierungsbegründung für das Aare-Winterabzeichen **3°C Eist
 
 ## Eckdaten & Farben
 
-- **Format:** 40.0 × 40.0 mm Raute (Diagonale 54.4 mm, Eckenradius 2.5 mm)
+- **Format:** 50.0 × 50.0 mm Raute (Diagonale 68.6 mm, Eckenradius 2.5 mm)
 - **Stabilisierung:** 2× Cut-Away 80 g/m² gekreuzt
 - **Farbwechsel:** exakt **1** pro Patch (Basis → Motiv & Kettelrand)
 - **Basisgarn (Farbe 1):** Dunkelgrün (`#1B6840`)
@@ -31,7 +31,7 @@ Der Eistaucher ist das farbliche Gegenstück zur 7°C-Äsche. Um die ruhige, str
 | Schritt | Garnfarbe | Zone / Element | Fläche / Linie | Stichart & Parameter | Warum genau so? |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **01** | Dunkelgrün (`#1B6840`) | Vlies-Fixierstich | Geschlossene Innenkante | Geradstich 2,5 mm | Hält Basisspannung konstant für gerade Wasserlinie |
-| **02** | Dunkelgrün (`#1B6840`) | Hintergrund-Raute | 16 cm² Raute | Underlay -45° (0,80 mm); Tatami +45° (0,25 mm) | Tiefe dunkle Fläche für scharfe Gefieder-Aussparungen |
+| **02** | Dunkelgrün (`#1B6840`) | Hintergrund-Raute | 25 cm² Raute | Underlay -45° (0,80 mm); Tatami +45° (0,25 mm) | Tiefe dunkle Fläche für scharfe Gefieder-Aussparungen |
 | **03** | Hellgrün (`#8FBD59`) | Motiv-Unterlage Eistaucher | Körper & Hals | Edge-Run + Tatami-Underlay +45° (0,75 mm) | Verhindert Einsinken des hellen Garns in Dunkelgrün |
 | **04a** | Hellgrün (`#8FBD59`) | Schwimmkörper & Flügelgefieder | Fläche + negative Halsband-/Flügellinien | Tatami -15°/0° (0,22 mm) + Satin-Akzente (0,38 mm) | Flacher Winkel betont ruhige, stromlinienförmige Schwimmhaltung |
 | **04b** | Hellgrün (`#8FBD59`) | Kopf & spitzer Schnabel | Konische Säule | Reine Satinsäule (1,2 → 0,4 mm Spitze, Dichte 0,38 mm) | Exakte Schnabelspitze ohne Stufenbildung |

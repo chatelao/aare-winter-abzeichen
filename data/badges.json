@@ -1,10 +1,10 @@
 {
   "spec_version": "1.0",
   "dimensions_mm": {
-    "width": 56.0,
-    "height": 56.0,
-    "diamond_side": 40.0,
-    "diamond_diagonal": 54.4,
+    "width": 72.0,
+    "height": 72.0,
+    "diamond_side": 50.0,
+    "diamond_diagonal": 68.6,
     "corner_radius": 2.5
   },
   "global_rules": {
@@ -37,7 +37,7 @@
       "notes": "Biberschwanz (Kelle) mit abweichendem Stichwinkel (-20°) zur optischen Trennung ohne dritte Farbe.",
       "steps": [
         {"step": "01", "color": "basis", "element": "Vlies-Fixierstich", "area": "Geschlossene Raute, 1,2 mm innen", "stitch": "Geradstich 2,5 mm", "reason": "Verankert Twill & 2×80 g/m² Cut-Away vor erstem Zug"},
-        {"step": "02", "color": "basis", "element": "Hintergrund-Raute", "area": "16 cm² Raute", "stitch": "Underlay -45° (0,80 mm); Tatami +45° (0,25 mm, max. 3,0 mm)", "reason": "Ebene Basis (auf dunkelblauem Twill optional weglassbar)"},
+        {"step": "02", "color": "basis", "element": "Hintergrund-Raute", "area": "25 cm² Raute", "stitch": "Underlay -45° (0,80 mm); Tatami +45° (0,25 mm, max. 3,0 mm)", "reason": "Ebene Basis (auf dunkelblauem Twill optional weglassbar)"},
         {"step": "03", "color": "motiv", "element": "Motiv-Unterlage Biber", "area": "Körper, Kopf, Kelle", "stitch": "Edge-Run + Tatami-Underlay +45° (0,75 mm)", "reason": "Tragende Plattform verhindert Einsinken in Dunkelblau"},
         {"step": "04a", "color": "motiv", "element": "Biberkörper, Kopf & Pfoten", "area": "Fläche + negative Void-Linien (Auge, Ohr, Nagezähne)", "stitch": "Tatami -45° (0,22 mm, Pull +0,20 mm)", "reason": "90°-Kontrastwinkel; Voids erzeugen scharfe Dunkelblau-Konturen"},
         {"step": "04b", "color": "motiv", "element": "Biberschwanz (Kelle)", "area": "Fläche + Kontur-Abgrenzung", "stitch": "Tatami -20° (0,22 mm, Pull +0,20 mm)", "reason": "Abweichender Stichwinkel trennt Kelle optisch ohne dritte Farbe"},
@@ -67,7 +67,7 @@
       "notes": "Äschenfahne (Rückenflosse) aus schmalen Satinsäulen (0,8–1,1 mm) im Kontrast zum matten Tatami-Körper.",
       "steps": [
         {"step": "01", "color": "basis", "element": "Vlies-Fixierstich", "area": "Geschlossene Innenkante", "stitch": "Geradstich 2,5 mm", "reason": "Fixiert Gewebe gegen diagonalen Verzug entlang horizontaler Fischachse"},
-        {"step": "02", "color": "basis", "element": "Hintergrund-Raute", "area": "16 cm² Raute", "stitch": "Underlay -45° (0,80 mm); Tatami +45° (0,25 mm)", "reason": "Helle Kontrastfläche für dunklen Fisch und feine Flossen-Fugen"},
+        {"step": "02", "color": "basis", "element": "Hintergrund-Raute", "area": "25 cm² Raute", "stitch": "Underlay -45° (0,80 mm); Tatami +45° (0,25 mm)", "reason": "Helle Kontrastfläche für dunklen Fisch und feine Flossen-Fugen"},
         {"step": "03", "color": "motiv", "element": "Unterlagen Fischkörper", "area": "Fläche & Randlinie (0,3 mm Rückzug)", "stitch": "Edge-Run + Tatami-Underlay +45° (0,80 mm)", "reason": "Verhindert seitliches Hervorblitzen an schmalen Flossenübergängen"},
         {"step": "04a", "color": "motiv", "element": "Fischkörper & Kiemendeckel", "area": "Fläche + negative Void-Linie (0,5 mm)", "stitch": "Tatami -45° (0,22 mm)", "reason": "Matte Körpersilhouette mit scharf ausgesparter Kiemenlinie"},
         {"step": "04b", "color": "motiv", "element": "Rückenflosse (Äschenfahne)", "area": "Parallele Säulen + Hellgrün-Fugen", "stitch": "Satinsäulen (0,8–1,1 mm, Dichte 0,38 mm)", "reason": "Glänzender Satin kontrastiert zum matten Tatami-Körper"},
@@ -98,7 +98,7 @@
       "notes": "Beine & gespreizte Zehen (Bean-Stitch 1,2 mm) werden vor dem Rumpf gestickt, damit Ansätze verdeckt werden.",
       "steps": [
         {"step": "01", "color": "basis", "element": "Vlies-Fixierstich", "area": "Geschlossene Innenkante", "stitch": "Geradstich 2,5 mm", "reason": "Sichert Planlage für filigrane, weit gespreizte Molchzehen"},
-        {"step": "02", "color": "basis", "element": "Hintergrund-Raute", "area": "16 cm² Raute", "stitch": "Underlay -45° (0,80 mm); Tatami +45° (0,25 mm)", "reason": "Leuchtende Basis hält schmale Zehen-Aussparungen sichtbar"},
+        {"step": "02", "color": "basis", "element": "Hintergrund-Raute", "area": "25 cm² Raute", "stitch": "Underlay -45° (0,80 mm); Tatami +45° (0,25 mm)", "reason": "Leuchtende Basis hält schmale Zehen-Aussparungen sichtbar"},
         {"step": "03", "color": "motiv", "element": "Beine & gespreizte Zehen", "area": "4 Gliedmassen-Säulen + Zehen", "stitch": "Beine: Satin 0,9 mm; Zehen: 3-fach Bean-Stitch (1,2 mm)", "reason": "Vermeidet Mikrostiche (<0,4 mm) & Sprungstiche; Ansätze später verdeckt"},
         {"step": "04a", "color": "motiv", "element": "S-förmiger Rumpf, Kopf & Schwanz", "area": "Geschwungene Fläche + Seitenlinie", "stitch": "Edge-Run + Tatami -45° (0,22 mm, Pull +0,20 mm)", "reason": "Überdeckt Beinansätze sauber; dynamische Silhouette"},
         {"step": "04b", "color": "motiv", "element": "Wellenförmiger Rückenkamm", "area": "Konturlinie Rücken & Schwanz", "stitch": "Satin-Kante auf Edge-Run-Unterlage", "reason": "Plastische Wellenkontur ohne Fadenknäuel"},
@@ -128,7 +128,7 @@
       "notes": "Steiler Tatami-Winkel (-75°) imitiert die Fellrichtung; 0,6 mm gelbe Schattenfuge trennt vordere & hintere Beine.",
       "steps": [
         {"step": "01", "color": "basis", "element": "Vlies-Fixierstich", "area": "Geschlossene Innenkante", "stitch": "Geradstich 2,5 mm", "reason": "Stabilisiert gegen Zug der grossen Bären-Füllfläche"},
-        {"step": "02", "color": "basis", "element": "Hintergrund-Raute", "area": "16 cm² Raute", "stitch": "Underlay -45° (0,80 mm); Tatami +45° (0,25 mm)", "reason": "Hohe Gelb-Deckkraft ohne graues Durchschimmern (weisser Unterfaden)"},
+        {"step": "02", "color": "basis", "element": "Hintergrund-Raute", "area": "25 cm² Raute", "stitch": "Underlay -45° (0,80 mm); Tatami +45° (0,25 mm)", "reason": "Hohe Gelb-Deckkraft ohne graues Durchschimmern (weisser Unterfaden)"},
         {"step": "03", "color": "motiv", "element": "Motiv-Unterlage Eisbär", "area": "Körper, Beine", "stitch": "Edge-Run + Kreuz-Tatami-Underlay (+15°, 0,75 mm)", "reason": "Trägt grosse Fellfläche gleichmässig ohne Einsinken an Beinansätzen"},
         {"step": "04a", "color": "motiv", "element": "Körper, Schulterbuckel & Beine", "area": "Fläche + 0,6 mm Schattenfuge", "stitch": "Tatami -75° (0,22 mm, Pull +0,20 mm) + Kontur", "reason": "Steiler Winkel imitiert Winterfell; Schattenfuge zeigt Schrittbewegung"},
         {"step": "04b", "color": "motiv", "element": "Kopf, Schnauze & Ohr", "area": "Seitenprofil nach links", "stitch": "Tatami + kleines rundes Satin-Ohr", "reason": "Klare Gesichtszeichnung im Seitenprofil nach links"},
@@ -158,7 +158,7 @@
       "notes": "Invertiertes Farbpaar zu 8°C Biber. Schwanz verjüngt sich von Tatami-Basis (2,5 mm) in eine Satinsäule (1,2 → 0,7 mm).",
       "steps": [
         {"step": "01", "color": "basis", "element": "Vlies-Fixierstich", "area": "Geschlossene Innenkante", "stitch": "Geradstich 2,5 mm", "reason": "Verhindert Verschieben bei dichter dunkelblauer Füllung"},
-        {"step": "02", "color": "basis", "element": "Hintergrund-Raute", "area": "16 cm² Raute", "stitch": "Underlay -45° (0,80 mm); Tatami +45° (0,25 mm)", "reason": "Invertiertes Farbpaar zu 8°C als glatte Wasserfläche"},
+        {"step": "02", "color": "basis", "element": "Hintergrund-Raute", "area": "25 cm² Raute", "stitch": "Underlay -45° (0,80 mm); Tatami +45° (0,25 mm)", "reason": "Invertiertes Farbpaar zu 8°C als glatte Wasserfläche"},
         {"step": "03", "color": "motiv", "element": "Motiv-Unterlage Otter", "area": "Rumpf + Schwanz-Mittellinie", "stitch": "Edge-Run + Tatami +45° (0,80 mm); Center-Run im Schwanz", "reason": "Stabilisiert die schmale Schwanzspitze gegen Ausfransen"},
         {"step": "04a", "color": "motiv", "element": "Rumpf, Beine & Kopf", "area": "Fläche + negative Hellblau-Voids", "stitch": "Tatami -45° (0,22 mm)", "reason": "Folgt gekrümmtem Rücken; hohe Konturschärfe für Otter-Ausdruck"},
         {"step": "04b", "color": "motiv", "element": "Langer geschwungener Schwanz", "area": "Verjüngende Fläche → Säule", "stitch": "Tatami-Basis (2,5 mm) → Satinsäule (1,2 → 0,7 mm, 0,38 mm)", "reason": "Verhindert stufige Kanten entlang der Rundung"},
@@ -188,7 +188,7 @@
       "notes": "Invertiertes Gegenstück zur 7°C Äsche. Flacher Tatami-Winkel (-15° / 0°) betont ruhige Wasserlage.",
       "steps": [
         {"step": "01", "color": "basis", "element": "Vlies-Fixierstich", "area": "Geschlossene Innenkante", "stitch": "Geradstich 2,5 mm", "reason": "Hält Basisspannung konstant für gerade Wasserlinie"},
-        {"step": "02", "color": "basis", "element": "Hintergrund-Raute", "area": "16 cm² Raute", "stitch": "Underlay -45° (0,80 mm); Tatami +45° (0,25 mm)", "reason": "Tiefe dunkle Fläche für scharfe Gefieder-Aussparungen"},
+        {"step": "02", "color": "basis", "element": "Hintergrund-Raute", "area": "25 cm² Raute", "stitch": "Underlay -45° (0,80 mm); Tatami +45° (0,25 mm)", "reason": "Tiefe dunkle Fläche für scharfe Gefieder-Aussparungen"},
         {"step": "03", "color": "motiv", "element": "Motiv-Unterlage Eistaucher", "area": "Körper & Hals", "stitch": "Edge-Run + Tatami-Underlay +45° (0,75 mm)", "reason": "Verhindert Einsinken des hellen Garns in Dunkelgrün"},
         {"step": "04a", "color": "motiv", "element": "Schwimmkörper & Flügelgefieder", "area": "Fläche + negative Halsband-/Flügellinien", "stitch": "Tatami -15°/0° (0,22 mm) + Satin-Akzente (0,38 mm)", "reason": "Flacher Winkel betont ruhige, stromlinienförmige Schwimmhaltung"},
         {"step": "04b", "color": "motiv", "element": "Kopf & spitzer Schnabel", "area": "Konische Säule", "stitch": "Reine Satinsäule (1,2 → 0,4 mm Spitze, Dichte 0,38 mm)", "reason": "Exakte Schnabelspitze ohne Stufenbildung"},
@@ -218,7 +218,7 @@
       "notes": "Konzentrische Schalenringe (innen → aussen) mit Double-Zigzag-Underlay erzeugen 3D-Relief; stabilstes Motiv der Serie.",
       "steps": [
         {"step": "01", "color": "basis", "element": "Vlies-Fixierstich", "area": "Geschlossene Innenkante", "stitch": "Geradstich 2,5 mm", "reason": "Sichert Planlage für exakt parallel laufende Muschelringe"},
-        {"step": "02", "color": "basis", "element": "Hintergrund-Raute", "area": "16 cm² Raute", "stitch": "Underlay -45° (0,80 mm); Tatami +45° (0,25 mm)", "reason": "Dunkle Basis bildet scharfe 0,5 mm Schattenrillen zwischen Ringen"},
+        {"step": "02", "color": "basis", "element": "Hintergrund-Raute", "area": "25 cm² Raute", "stitch": "Underlay -45° (0,80 mm); Tatami +45° (0,25 mm)", "reason": "Dunkle Basis bildet scharfe 0,5 mm Schattenrillen zwischen Ringen"},
         {"step": "03", "color": "motiv", "element": "Ring-Unterlagen Muschel", "area": "Gebogene Pfade je Ring", "stitch": "Double-Zigzag-Underlay in jeder Ring-Satinsäule", "reason": "Polstert Wachstumsringe für 3D-Relief-Effekt auf"},
         {"step": "04", "color": "motiv", "element": "Konzentrische Schalenringe", "area": "Parallele Säulen (1,4–2,2 mm) + 0,5 mm Rillen", "stitch": "Gebogene Satinsäulen (Dichte 0,36 mm, Pull +0,15 mm)", "reason": "Innen-nach-aussen schiebt Spannung ab; wanderndes Glanzlicht (3D)"},
         {"step": "05", "color": "motiv", "element": "Temperatur «2°C» & Wintermütze", "area": "Obere Spitze; Mütze auf Umbo", "stitch": "Satinsäulen (Dichte 0,38 mm, Center-Run)", "reason": "Maximale Lesbarkeit von Leuchtorange auf Bordeauxrot"},
@@ -247,7 +247,7 @@
       "notes": "Einziges Abzeichen mit Temperaturtext «1°C» in der rechten Rautenspitze; erhöhte Deckdichte (0,21 mm) & engeres Underlay (0,65 mm).",
       "steps": [
         {"step": "01", "color": "basis", "element": "Vlies-Fixierstich", "area": "Geschlossene Innenkante", "stitch": "Geradstich 2,5 mm", "reason": "Verhindert Verrutschen der feinen, langen Schnabelspitze"},
-        {"step": "02", "color": "basis", "element": "Hintergrund-Raute", "area": "16 cm² Raute", "stitch": "Underlay -45° (0,80 mm); Tatami +45° (0,25 mm)", "reason": "Intensive orange Hintergrundfläche für 1°C-Stufe"},
+        {"step": "02", "color": "basis", "element": "Hintergrund-Raute", "area": "25 cm² Raute", "stitch": "Underlay -45° (0,80 mm); Tatami +45° (0,25 mm)", "reason": "Intensive orange Hintergrundfläche für 1°C-Stufe"},
         {"step": "03", "color": "motiv", "element": "Motiv-Unterlage Eisvogel", "area": "Körper, Flügel, Kopf", "stitch": "Edge-Run + dichtes Tatami-Underlay +45° (0,65 mm)", "reason": "Engeres Underlay (0,65 mm) zwingend für volle Gelb-Deckung auf Orange"},
         {"step": "04a", "color": "motiv", "element": "Gewölbte Brust & Kopf", "area": "Vorderkörper", "stitch": "Tatami -45° (Deckdichte 0,21 mm)", "reason": "Verhindert Durchschimmern von Orange"},
         {"step": "04b", "color": "motiv", "element": "Angelegter Flügel", "area": "Fläche + orange Konturlinie", "stitch": "Tatami -65° (Deckdichte 0,21 mm)", "reason": "20°-Winkelwechsel trennt Flügel plastisch von Brust"},

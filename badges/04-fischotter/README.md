@@ -13,7 +13,7 @@ Stickkonzept und Zonierungsbegründung für das Aare-Winterabzeichen **4°C Fisc
 
 ## Eckdaten & Farben
 
-- **Format:** 40.0 × 40.0 mm Raute (Diagonale 54.4 mm, Eckenradius 2.5 mm)
+- **Format:** 50.0 × 50.0 mm Raute (Diagonale 68.6 mm, Eckenradius 2.5 mm)
 - **Stabilisierung:** 2× Cut-Away 80 g/m² gekreuzt
 - **Farbwechsel:** exakt **1** pro Patch (Basis → Motiv & Kettelrand)
 - **Basisgarn (Farbe 1):** Hellblau (`#1A9ACF`)
@@ -31,7 +31,7 @@ Der Fischotter bildet das invertierte Farbpaar zum 8°C-Biber (Hellblau als Basi
 | Schritt | Garnfarbe | Zone / Element | Fläche / Linie | Stichart & Parameter | Warum genau so? |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **01** | Hellblau (`#1A9ACF`) | Vlies-Fixierstich | Geschlossene Innenkante | Geradstich 2,5 mm | Verhindert Verschieben bei dichter dunkelblauer Füllung |
-| **02** | Hellblau (`#1A9ACF`) | Hintergrund-Raute | 16 cm² Raute | Underlay -45° (0,80 mm); Tatami +45° (0,25 mm) | Invertiertes Farbpaar zu 8°C als glatte Wasserfläche |
+| **02** | Hellblau (`#1A9ACF`) | Hintergrund-Raute | 25 cm² Raute | Underlay -45° (0,80 mm); Tatami +45° (0,25 mm) | Invertiertes Farbpaar zu 8°C als glatte Wasserfläche |
 | **03** | Dunkelblau (`#0B3381`) | Motiv-Unterlage Otter | Rumpf + Schwanz-Mittellinie | Edge-Run + Tatami +45° (0,80 mm); Center-Run im Schwanz | Stabilisiert die schmale Schwanzspitze gegen Ausfransen |
 | **04a** | Dunkelblau (`#0B3381`) | Rumpf, Beine & Kopf | Fläche + negative Hellblau-Voids | Tatami -45° (0,22 mm) | Folgt gekrümmtem Rücken; hohe Konturschärfe für Otter-Ausdruck |
 | **04b** | Dunkelblau (`#0B3381`) | Langer geschwungener Schwanz | Verjüngende Fläche → Säule | Tatami-Basis (2,5 mm) → Satinsäule (1,2 → 0,7 mm, 0,38 mm) | Verhindert stufige Kanten entlang der Rundung |

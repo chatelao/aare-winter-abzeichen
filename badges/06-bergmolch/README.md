@@ -13,7 +13,7 @@ Stickkonzept und Zonierungsbegründung für das Aare-Winterabzeichen **6°C Berg
 
 ## Eckdaten & Farben
 
-- **Format:** 40.0 × 40.0 mm Raute (Diagonale 54.4 mm, Eckenradius 2.5 mm)
+- **Format:** 50.0 × 50.0 mm Raute (Diagonale 68.6 mm, Eckenradius 2.5 mm)
 - **Stabilisierung:** 2× Cut-Away 80 g/m² gekreuzt
 - **Farbwechsel:** exakt **1** pro Patch (Basis → Motiv & Kettelrand)
 - **Basisgarn (Farbe 1):** Orange (`#EC671F`)
@@ -31,7 +31,7 @@ Die grösste sticktechnische Herausforderung beim Bergmolch sind die vier dünne
 | Schritt | Garnfarbe | Zone / Element | Fläche / Linie | Stichart & Parameter | Warum genau so? |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **01** | Orange (`#EC671F`) | Vlies-Fixierstich | Geschlossene Innenkante | Geradstich 2,5 mm | Sichert Planlage für filigrane, weit gespreizte Molchzehen |
-| **02** | Orange (`#EC671F`) | Hintergrund-Raute | 16 cm² Raute | Underlay -45° (0,80 mm); Tatami +45° (0,25 mm) | Leuchtende Basis hält schmale Zehen-Aussparungen sichtbar |
+| **02** | Orange (`#EC671F`) | Hintergrund-Raute | 25 cm² Raute | Underlay -45° (0,80 mm); Tatami +45° (0,25 mm) | Leuchtende Basis hält schmale Zehen-Aussparungen sichtbar |
 | **03** | Bordeaux (`#6F1826`) | Beine & gespreizte Zehen | 4 Gliedmassen-Säulen + Zehen | Beine: Satin 0,9 mm; Zehen: 3-fach Bean-Stitch (1,2 mm) | Vermeidet Mikrostiche (<0,4 mm) & Sprungstiche; Ansätze später verdeckt |
 | **04a** | Bordeaux (`#6F1826`) | S-förmiger Rumpf, Kopf & Schwanz | Geschwungene Fläche + Seitenlinie | Edge-Run + Tatami -45° (0,22 mm, Pull +0,20 mm) | Überdeckt Beinansätze sauber; dynamische Silhouette |
 | **04b** | Bordeaux (`#6F1826`) | Wellenförmiger Rückenkamm | Konturlinie Rücken & Schwanz | Satin-Kante auf Edge-Run-Unterlage | Plastische Wellenkontur ohne Fadenknäuel |

@@ -13,7 +13,7 @@ Stickkonzept und Zonierungsbegründung für das Aare-Winterabzeichen **7°C Äsc
 
 ## Eckdaten & Farben
 
-- **Format:** 40.0 × 40.0 mm Raute (Diagonale 54.4 mm, Eckenradius 2.5 mm)
+- **Format:** 50.0 × 50.0 mm Raute (Diagonale 68.6 mm, Eckenradius 2.5 mm)
 - **Stabilisierung:** 2× Cut-Away 80 g/m² gekreuzt
 - **Farbwechsel:** exakt **1** pro Patch (Basis → Motiv & Kettelrand)
 - **Basisgarn (Farbe 1):** Hellgrün (`#82B45A`)
@@ -31,7 +31,7 @@ Das Erkennungsmerkmal der Äsche ist ihre hohe, gestreifte Rückenflosse (Äsche
 | Schritt | Garnfarbe | Zone / Element | Fläche / Linie | Stichart & Parameter | Warum genau so? |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **01** | Hellgrün (`#82B45A`) | Vlies-Fixierstich | Geschlossene Innenkante | Geradstich 2,5 mm | Fixiert Gewebe gegen diagonalen Verzug entlang horizontaler Fischachse |
-| **02** | Hellgrün (`#82B45A`) | Hintergrund-Raute | 16 cm² Raute | Underlay -45° (0,80 mm); Tatami +45° (0,25 mm) | Helle Kontrastfläche für dunklen Fisch und feine Flossen-Fugen |
+| **02** | Hellgrün (`#82B45A`) | Hintergrund-Raute | 25 cm² Raute | Underlay -45° (0,80 mm); Tatami +45° (0,25 mm) | Helle Kontrastfläche für dunklen Fisch und feine Flossen-Fugen |
 | **03** | Dunkelgrün (`#16643B`) | Unterlagen Fischkörper | Fläche & Randlinie (0,3 mm Rückzug) | Edge-Run + Tatami-Underlay +45° (0,80 mm) | Verhindert seitliches Hervorblitzen an schmalen Flossenübergängen |
 | **04a** | Dunkelgrün (`#16643B`) | Fischkörper & Kiemendeckel | Fläche + negative Void-Linie (0,5 mm) | Tatami -45° (0,22 mm) | Matte Körpersilhouette mit scharf ausgesparter Kiemenlinie |
 | **04b** | Dunkelgrün (`#16643B`) | Rückenflosse (Äschenfahne) | Parallele Säulen + Hellgrün-Fugen | Satinsäulen (0,8–1,1 mm, Dichte 0,38 mm) | Glänzender Satin kontrastiert zum matten Tatami-Körper |

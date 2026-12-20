@@ -13,7 +13,7 @@ Stickkonzept und Zonierungsbegründung für das Aare-Winterabzeichen **2°C Teic
 
 ## Eckdaten & Farben
 
-- **Format:** 40.0 × 40.0 mm Raute (Diagonale 54.4 mm, Eckenradius 2.5 mm)
+- **Format:** 50.0 × 50.0 mm Raute (Diagonale 68.6 mm, Eckenradius 2.5 mm)
 - **Stabilisierung:** 2× Cut-Away 80 g/m² gekreuzt
 - **Farbwechsel:** exakt **1** pro Patch (Basis → Motiv & Kettelrand)
 - **Basisgarn (Farbe 1):** Bordeaux (`#760E1E`)
@@ -31,7 +31,7 @@ Die Teichmuschel ist das sticktechnisch stabilste Motiv der gesamten Serie. Anst
 | Schritt | Garnfarbe | Zone / Element | Fläche / Linie | Stichart & Parameter | Warum genau so? |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **01** | Bordeaux (`#760E1E`) | Vlies-Fixierstich | Geschlossene Innenkante | Geradstich 2,5 mm | Sichert Planlage für exakt parallel laufende Muschelringe |
-| **02** | Bordeaux (`#760E1E`) | Hintergrund-Raute | 16 cm² Raute | Underlay -45° (0,80 mm); Tatami +45° (0,25 mm) | Dunkle Basis bildet scharfe 0,5 mm Schattenrillen zwischen Ringen |
+| **02** | Bordeaux (`#760E1E`) | Hintergrund-Raute | 25 cm² Raute | Underlay -45° (0,80 mm); Tatami +45° (0,25 mm) | Dunkle Basis bildet scharfe 0,5 mm Schattenrillen zwischen Ringen |
 | **03** | Korallorange (`#E5572B`) | Ring-Unterlagen Muschel | Gebogene Pfade je Ring | Double-Zigzag-Underlay in jeder Ring-Satinsäule | Polstert Wachstumsringe für 3D-Relief-Effekt auf |
 | **04** | Korallorange (`#E5572B`) | Konzentrische Schalenringe | Parallele Säulen (1,4–2,2 mm) + 0,5 mm Rillen | Gebogene Satinsäulen (Dichte 0,36 mm, Pull +0,15 mm) | Innen-nach-aussen schiebt Spannung ab; wanderndes Glanzlicht (3D) |
 | **05** | Korallorange (`#E5572B`) | Temperatur «2°C» & Wintermütze | Obere Spitze; Mütze auf Umbo | Satinsäulen (Dichte 0,38 mm, Center-Run) | Maximale Lesbarkeit von Leuchtorange auf Bordeauxrot |
