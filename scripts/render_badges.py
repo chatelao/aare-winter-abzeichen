@@ -84,9 +84,9 @@ def try_render_native_inkstitch(inkstitch_bin: str, svg_path: Path, png_out: Pat
 
     realistic_svg = BUILD_DIR / f"{svg_path.parent.name}.realistic.svg"
     try:
-        # 1) Compile machine-ready DST file
-        dst_cmd = [inkstitch_bin, "--extension=output_dst", str(svg_path)]
-        res_dst = subprocess.run(dst_cmd, capture_output=True, timeout=120)
+        # 1) Compile machine-ready DST file (Ink/Stitch v3.3.0 uses --extension=output --format=dst)
+        dst_cmd = [inkstitch_bin, "--extension=output", "--format=dst", str(svg_path)]
+        res_dst = subprocess.run(dst_cmd, capture_output=True, timeout=180)
         if res_dst.returncode == 0 and len(res_dst.stdout) > 512:
             dst_out.write_bytes(res_dst.stdout)
         else:
@@ -96,15 +96,19 @@ def try_render_native_inkstitch(inkstitch_bin: str, svg_path: Path, png_out: Pat
                 file=sys.stderr,
             )
 
-        # 2) Generate realistic 3D stitch plan SVG
+        # 2) Generate realistic 3D stitch plan SVG (centered, source layers hidden, no jumps)
         prev_cmd = [
             inkstitch_bin,
             "--extension=stitch_plan_preview",
-            "--render-mode=2",
+            "--render-mode=realistic-vector",
+            "--move-to-side=false",
+            "--layer-visibility=hidden",
+            "--render-jumps=false",
+            "--visual-commands=false",
             "--overwrite=true",
             str(svg_path),
         ]
-        res_prev = subprocess.run(prev_cmd, capture_output=True, timeout=120)
+        res_prev = subprocess.run(prev_cmd, capture_output=True, timeout=180)
         if res_prev.returncode != 0 or b"<svg" not in res_prev.stdout:
             print(
                 f"[ERROR] stitch_plan_preview failed rc={res_prev.returncode}, bytes={len(res_prev.stdout)} "
@@ -115,8 +119,12 @@ def try_render_native_inkstitch(inkstitch_bin: str, svg_path: Path, png_out: Pat
             )
             return False
         realistic_svg.write_bytes(res_prev.stdout)
+        print(
+            f"  [inkstitch-svg] {svg_path.parent.name}: {len(res_prev.stdout) // 1024} KB realistic SVG",
+            flush=True,
+        )
 
-        # 3) Rasterize realistic SVG to PNG
+        # 3) Rasterize realistic 3D SVG to PNG
         ok = rasterize_svg(realistic_svg, png_out, width=900)
         if not ok:
             print(f"[ERROR] Failed to rasterize {realistic_svg} ({realistic_svg.stat().st_size} bytes)", file=sys.stderr)
