@@ -114,7 +114,7 @@ def segment_motif_mask(img_rgb: np.ndarray, badge: dict) -> tuple[np.ndarray, np
     patch_mask = detect_patch_mask(img_rgb)
 
     # Erode patch mask to exclude the outer merrowed-edge border ring (we draw a crisp vector border)
-    erode_px = max(24, int(min(h, w) * 0.056))
+    erode_px = max(32, int(min(h, w) * 0.072))
     k_erode = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (erode_px * 2 + 1, erode_px * 2 + 1))
     # Use distance transform on the patch mask for an isotropic border removal
     dist = cv2.distanceTransform(patch_mask, cv2.DIST_L2, 5)
@@ -275,6 +275,9 @@ def build_inkstitch_svg(badge: dict, motif_paths: list[str], temp_paths: list[st
         f'     viewBox="0 0 {CANVAS_MM:.1f} {CANVAS_MM:.1f}">',
         f'  <title>{html.escape("Aare-Winterabzeichen " + badge["title"] + " (Ink/Stitch)")}</title>',
         f'  <desc>{html.escape(f"40,0 x 40,0 mm Raute, Eckenradius 2,5 mm, 1 Farbwechsel: {base_c} -> {motif_c}. " + badge["notes"])}</desc>',
+        "  <metadata>",
+        "    <inkstitch:inkstitch_svg_version>4</inkstitch:inkstitch_svg_version>",
+        "  </metadata>",
         "",
         "  <defs>",
         f'    <clipPath id="clip_{badge["slug"]}">',
@@ -322,34 +325,33 @@ def build_inkstitch_svg(badge: dict, motif_paths: list[str], temp_paths: list[st
             '          inkstitch:fill_method="auto_fill"',
             f'          inkstitch:angle="{badge["body_angle"]}"',
             f'          inkstitch:row_spacing_mm="{badge["body_row_spacing_mm"]:.2f}"',
-            f'          inkstitch:pull_compensation_mm="{badge["body_pull_comp_mm"]:.2f}"',
+            '          inkstitch:pull_compensation_mm="0.05"',
             '          inkstitch:max_stitch_length_mm="4.50"',
             '          inkstitch:fill_underlay="True"',
             f'          inkstitch:fill_underlay_angle="{badge["underlay_angle"]}"',
-            f'          inkstitch:fill_underlay_row_spacing_mm="{badge["underlay_spacing_mm"]:.2f}"',
+            '          inkstitch:fill_underlay_row_spacing_mm="1.10"',
             '          inkstitch:running_stitch_length_mm="2.0"',
             '          inkstitch:staggers="4" />',
         ]
     lines.append("  </g>")
     lines.append("")
 
-    # Step 05: Temperature label
+    # Step 05: Temperature label (one <path> per glyph so Ink/Stitch never draws bridges between glyphs)
     lines += [
         f'  <!-- Schritt 05: Temperatur {badge["label"]} (Farbe 2: Motiv) -->',
         f'  <g id="layer_05_temperatur" inkscape:groupmode="layer" inkscape:label="05 Temperatur {badge["label"]} (Motiv)">',
     ]
-    if temp_d_joined:
+    for idx, glyph_d in enumerate(temp_paths, start=1):
         lines += [
-            f'    <path id="{badge["slug"]}_05_temperatur"',
+            f'    <path id="{badge["slug"]}_05_temp_{idx}"',
             f'          clip-path="url(#clip_{badge["slug"]})"',
-            f'          d="{temp_d_joined}"',
+            f'          d="{glyph_d}"',
             f'          style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
             '          inkstitch:fill_method="auto_fill"',
-            '          inkstitch:angle="90"',
-            f'          inkstitch:row_spacing_mm="{badge["text_row_spacing_mm"]:.2f}"',
-            '          inkstitch:pull_compensation_mm="0.15"',
-            '          inkstitch:fill_underlay="True"',
-            '          inkstitch:fill_underlay_row_spacing_mm="0.60" />',
+            '          inkstitch:angle="0"',
+            '          inkstitch:row_spacing_mm="0.22"',
+            '          inkstitch:pull_compensation_mm="0.0"',
+            '          inkstitch:fill_underlay="False" />',
         ]
     lines.append("  </g>")
     lines.append("")

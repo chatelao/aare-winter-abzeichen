@@ -45,6 +45,9 @@ def main() -> int:
                 ]
                 if len(ink_attrs) < 5:
                     errors.append(f"{ink_svg}: expected >=5 inkstitch:* attributes, found {len(ink_attrs)}")
+                ver_el = root_el.find(f".//{{{INKSTITCH_NS}}}inkstitch_svg_version")
+                if ver_el is None or (ver_el.text or "").strip() != "4":
+                    errors.append(f"{ink_svg}: missing or invalid inkstitch:inkstitch_svg_version (expected 4)")
             except ET.ParseError as exc:
                 errors.append(f"{ink_svg}: XML parse error: {exc}")
 
