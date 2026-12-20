@@ -61,6 +61,14 @@ jobs:
             inkscape \
             librsvg2-bin \
             fonts-dejavu-core \
+            libwayland-server0 \
+            libwayland-client0 \
+            libwayland-cursor0 \
+            libwayland-egl1 \
+            libegl1 \
+            libgl1 \
+            libgtk-3-0 \
+            libsm6 \
             xvfb
 
       - name: Install Ink/Stitch Linux release (cached when available)
