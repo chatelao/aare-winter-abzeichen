@@ -391,9 +391,6 @@ def main() -> int:
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 1rem;
     }}
-    @media (max-width: 900px) {{
-      .compare-grid {{ grid-template-columns: 1fr; }}
-    }}
     .compare-item {{
       margin: 0;
       border: 1px solid var(--border);
@@ -426,13 +423,39 @@ def main() -> int:
     .img-wrap-compact {{
       aspect-ratio: auto;
       padding: 0.35rem;
-      min-height: 120px;
+      min-height: 140px;
     }}
     .img-wrap img {{
+      width: 100%;
+      height: 100%;
       max-width: 100%;
       max-height: 100%;
       object-fit: contain;
       display: block;
+    }}
+    @media (max-width: 900px) {{
+      .compare-grid {{
+        grid-template-columns: 1fr;
+      }}
+      .middle-stack .compare-item {{
+        flex: 0 0 auto;
+      }}
+      .img-wrap,
+      .img-wrap-compact {{
+        aspect-ratio: 4 / 3;
+        min-height: 220px;
+        width: 100%;
+      }}
+      .img-wrap img {{
+        height: auto;
+        max-height: 360px;
+      }}
+      main {{
+        padding: 0 0.75rem;
+      }}
+      .badge-card {{
+        padding: 0.9rem;
+      }}
     }}
     figcaption {{
       padding: 0.55rem 0.75rem;
@@ -440,16 +463,18 @@ def main() -> int:
       background: #f8fafc;
       font-size: 0.85rem;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 0.45rem;
     }}
     .step-num {{
-      width: 20px;
+      min-width: 22px;
       height: 20px;
-      border-radius: 50%;
+      padding: 0 5px;
+      border-radius: 999px;
       background: var(--accent);
       color: #fff;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 700;
       display: inline-flex;
       align-items: center;

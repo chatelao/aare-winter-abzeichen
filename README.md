@@ -44,3 +44,8 @@ make all
 ```
 
 Details zu allen globalen Qualitätsregeln und Nähschritten stehen in [Abzeichen.md](Abzeichen.md).
+
+## Lizenz
+
+Dieses Projekt steht unter der **Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)** Lizenz — siehe [LICENSE](LICENSE) und [creativecommons.org/licenses/by-nc/4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.de).
+

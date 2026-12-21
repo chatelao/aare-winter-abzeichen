@@ -330,18 +330,33 @@ def extract_biber_zones(badge: dict) -> dict:
     def to_px(x_mm: float, y_mm: float) -> tuple[int, int]:
         return int(round(pcx + (x_mm - VIEW_HALF) / scale)), int(round(pcy + (y_mm - VIEW_HALF) / scale))
 
+    # Slightly overlap the lower-left edge of the tail under the rump so zero dark-blue wedge gap appears
+    # without thickening/twisting the satin rim rail
     tail_poly_mm = [
-        (43.2, 51.5),
-        (45.2, 46.8),
-        (46.2, 41.5),
-        (46.8, 35.0),
-        (49.0, 28.0),
+        (42.6, 51.5),
+        (44.4, 46.8),
+        (45.6, 41.8),
+        (46.5, 35.0),
+        (48.9, 28.0),
         (61.0, 28.0),
         (61.0, 52.0),
     ]
     tail_region = np.zeros((h, w), dtype=np.uint8)
     pts_px = np.array([to_px(x, y) for x, y in tail_poly_mm], dtype=np.int32)
     cv2.fillPoly(tail_region, [pts_px], 255)
+
+    # Slightly narrower cut for the body so the furry rump overlaps cleanly on top of the tail rim
+    body_cut_poly_mm = [
+        (44.2, 51.5),
+        (45.6, 46.8),
+        (46.4, 41.5),
+        (47.0, 35.0),
+        (49.2, 28.0),
+        (61.0, 28.0),
+        (61.0, 52.0),
+    ]
+    body_cut_region = np.zeros((h, w), dtype=np.uint8)
+    cv2.fillPoly(body_cut_region, [np.array([to_px(x, y) for x, y in body_cut_poly_mm], dtype=np.int32)], 255)
 
     contours, hierarchy = cv2.findContours(full_mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
     hier = hierarchy[0]
@@ -389,9 +404,9 @@ def extract_biber_zones(badge: dict) -> dict:
     dome_only_mask[:cut_py, :] = 0
     beanie_dome = mask_to_svg_paths(dome_only_mask, to_mm, min_area=30, eps_px=1.1)
 
-    # Split body and paddle tail, then construct crisp satin rim + clipped lattice
+    # Split body and paddle tail with clean overlap so no gap shows at the rump-tail seam
     tail_mask = cv2.bitwise_and(body_mask, tail_region)
-    rump_body_mask = cv2.bitwise_and(body_mask, cv2.bitwise_not(tail_region))
+    rump_body_mask = cv2.bitwise_and(body_mask, cv2.bitwise_not(body_cut_region))
     body = mask_to_svg_paths(rump_body_mask, to_mm, min_area=40, eps_px=1.3)
     tail_rim_d, tail_lattice_d, tail_outer_pts = build_tail_satin_rim_and_lattice(tail_mask, to_mm, to_px)
 
@@ -422,10 +437,16 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
         f'     width="{CANVAS_MM:.1f}mm" height="{CANVAS_MM:.1f}mm"',
         f'     viewBox="0 0 {CANVAS_MM:.1f} {CANVAS_MM:.1f}">',
         f'  <title>{html.escape("Aare-Winterabzeichen " + badge["title"] + " (Ink/Stitch)")}</title>',
-        f'  <desc>{html.escape(f"50,0 x 50,0 mm Raute auf dunkelblauem Twill ({base_c}), 0 Farbwechsel, 1 Garnfarbe ({motif_c}). Radialer Bommel, Satin-Kellenrand + paralleles Rautengitter, Oberkörper-Stichrichtung -18° entlang Fellverlauf.")}</desc>',
+        f'  <desc>{html.escape(f"50,0 x 50,0 mm Raute auf dunkelblauem Twill ({base_c}), 0 Farbwechsel, 1 Garnfarbe ({motif_c}). Radialer Bommel, Satin-Kellenrand + paralleles Rautengitter, Oberkörper-Fellführung entlang der Körper-Mittelachse.")}</desc>',
         "  <metadata>",
         "    <inkstitch:inkstitch_svg_version>4</inkstitch:inkstitch_svg_version>",
         "  </metadata>",
+        "",
+        "  <defs>",
+        '    <marker id="inkstitch-guide-line-marker" orient="auto-start-reverse" refX="0" refY="0" overflow="visible">',
+        '      <circle cx="0" cy="0" r="0.5" fill="#0ea5e9" stroke="none" />',
+        "    </marker>",
+        "  </defs>",
         "",
         '  <!-- Referenz-Trägerstoff: Dunkelblauer Twill (nicht gestickt) -->',
         '  <g id="layer_00_twill_stoff" inkscape:groupmode="layer" inkscape:label="00 Twill-Trägerstoff (nicht gestickt)">',
@@ -435,34 +456,88 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
         '          inkstitch:ignore_object="True" />',
         "  </g>",
         "",
-        '  <!-- Zone 01: Biberkörper, Kopf & Pfoten (-18° entlang Fellrichtung, Underlay-Inset) -->',
-        '  <g id="layer_01_biber_koerper" inkscape:groupmode="layer" inkscape:label="01 Biberkörper (-18° Fellrichtung)">',
+        '  <!-- Zone 01a: Kellen-Rautengitter (+58° / -18°, vor Körper gestickt für nahtlosen Ansatz) -->',
+        '  <g id="layer_03_biberschwanz_gitter" inkscape:groupmode="layer" inkscape:label="01a Kelle Rautengitter (Bean-Stitch)">',
     ]
-
-    for idx, d in enumerate(zones["body"], start=1):
+    for idx, ld in enumerate(zones["tail_lattice_d"], start=1):
         lines += [
-            f'    <path id="08-biber_01_body_{idx}"',
-            f'          d="{d}"',
-            f'          style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
-            '          inkstitch:fill_method="auto_fill"',
-            '          inkstitch:angle="-18"',
-            '          inkstitch:row_spacing_mm="0.22"',
-            '          inkstitch:pull_compensation_mm="0.06"',
-            '          inkstitch:max_stitch_length_mm="4.50"',
-            '          inkstitch:fill_underlay="True"',
-            '          inkstitch:fill_underlay_angle="72"',
-            '          inkstitch:fill_underlay_row_spacing_mm="1.10"',
-            '          inkstitch:fill_underlay_inset_mm="0.45"',
-            '          inkstitch:staggers="4"',
+            f'    <path id="08-biber_03_lat_{idx}"',
+            f'          d="{ld}"',
+            f'          style="fill:none;stroke:{motif_c};stroke-width:0.45;stroke-linecap:round"',
+            '          inkstitch:stroke_method="running_stitch"',
+            '          inkstitch:running_stitch_length_mm="1.4"',
+            '          inkstitch:bean_stitch_repeats="1"',
             '          inkstitch:trim_after="True" />',
         ]
+    lines += [
+        "  </g>",
+        "",
+        '  <!-- Zone 01b: Kellen-Rand (geschlossene 2-Rail-Satinsäule, Stiche senkrecht zum Rand) -->',
+        '  <g id="layer_03_biberschwanz_rand" inkscape:groupmode="layer" inkscape:label="01b Kelle Rand (Satin)">',
+        '    <path id="08-biber_03_tail_rim"',
+        f'          d="{zones["tail_rim_d"]}"',
+        f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
+        '          inkstitch:satin_column="True"',
+        '          inkstitch:zigzag_spacing_mm="0.34"',
+        '          inkstitch:pull_compensation_mm="0.06"',
+        '          inkstitch:center_walk_underlay="True"',
+        '          inkstitch:trim_after="True" />',
+        "  </g>",
+        "",
+        '  <!-- Zone 02: Biberkörper, Kopf & Pfoten (Guided Fill entlang Körper-Mittelachse, überdeckt Schwanzansatz) -->',
+        '  <g id="layer_01_biber_koerper" inkscape:groupmode="layer" inkscape:label="02 Biberkörper (Guided Fill Mittelachse)">',
+    ]
+
+    main_body_idx = max(range(len(zones["body"])), key=lambda k: len(zones["body"][k])) + 1
+    for idx, d in enumerate(zones["body"], start=1):
+        # Main torso (largest body path) uses guided_fill following the curved body median
+        if idx == main_body_idx:
+            lines += [
+                '    <g id="08-biber_01_body_guided_group">',
+                f'      <path id="08-biber_01_body_{idx}"',
+                f'            d="{d}"',
+                f'            style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
+                '            inkstitch:fill_method="guided_fill"',
+                '            inkstitch:guided_fill_strategy="0"',
+                '            inkstitch:angle="-21"',
+                '            inkstitch:row_spacing_mm="0.22"',
+                '            inkstitch:pull_compensation_mm="0.08"',
+                '            inkstitch:max_stitch_length_mm="4.50"',
+                '            inkstitch:fill_underlay="True"',
+                '            inkstitch:fill_underlay_angle="69"',
+                '            inkstitch:fill_underlay_row_spacing_mm="1.10"',
+                '            inkstitch:fill_underlay_inset_mm="0.45"',
+                '            inkstitch:staggers="4"',
+                '            inkstitch:trim_after="True" />',
+                '      <path id="08-biber_01_body_guide"',
+                '            d="M 15.0,31.5 C 24.0,31.0 34.0,35.0 45.0,43.5"',
+                '            style="fill:none;stroke:#0ea5e9;stroke-width:0.2;stroke-opacity:0.4;marker-start:url(#inkstitch-guide-line-marker)" />',
+                "    </g>",
+            ]
+        else:
+            lines += [
+                f'    <path id="08-biber_01_body_{idx}"',
+                f'          d="{d}"',
+                f'          style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
+                '          inkstitch:fill_method="auto_fill"',
+                '          inkstitch:angle="-21"',
+                '          inkstitch:row_spacing_mm="0.22"',
+                '          inkstitch:pull_compensation_mm="0.08"',
+                '          inkstitch:max_stitch_length_mm="4.50"',
+                '          inkstitch:fill_underlay="True"',
+                '          inkstitch:fill_underlay_angle="69"',
+                '          inkstitch:fill_underlay_row_spacing_mm="1.10"',
+                '          inkstitch:fill_underlay_inset_mm="0.45"',
+                '          inkstitch:staggers="4"',
+                '          inkstitch:trim_after="True" />',
+            ]
     lines.append("  </g>")
     lines.append("")
 
-    # Zone 02: 2 front teeth
+    # Zone 03: 2 front teeth
     lines += [
-        '  <!-- Zone 02: Nagezähne (90°, ohne Underlay für scharfe Trennung) -->',
-        '  <g id="layer_02_nagezaehne" inkscape:groupmode="layer" inkscape:label="02 Nagezähne">',
+        '  <!-- Zone 03: Nagezähne (90°, ohne Underlay für scharfe Trennung) -->',
+        '  <g id="layer_02_nagezaehne" inkscape:groupmode="layer" inkscape:label="03 Nagezähne">',
     ]
     for idx, d in enumerate(zones["teeth"], start=1):
         lines += [
@@ -478,38 +553,6 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
         ]
     lines.append("  </g>")
     lines.append("")
-
-    # Zone 03: Paddle tail (Kelle): parallel 3-pass Bean-Stitch diamond lattice + perpendicular 2-rail satin rim
-    lines += [
-        '  <!-- Zone 03a: Kellen-Rautengitter (+58° / -18°, 3-fach Bean-Stitch parallel zum Gitter) -->',
-        '  <g id="layer_03_biberschwanz_gitter" inkscape:groupmode="layer" inkscape:label="03a Kelle Rautengitter (Bean-Stitch)">',
-    ]
-    for idx, ld in enumerate(zones["tail_lattice_d"], start=1):
-        lines += [
-            f'    <path id="08-biber_03_lat_{idx}"',
-            f'          d="{ld}"',
-            f'          style="fill:none;stroke:{motif_c};stroke-width:0.45;stroke-linecap:round"',
-            '          inkstitch:stroke_method="running_stitch"',
-            '          inkstitch:running_stitch_length_mm="1.4"',
-            '          inkstitch:bean_stitch_repeats="1"',
-            '          inkstitch:trim_after="True" />',
-        ]
-    lines += [
-        "  </g>",
-        "",
-        '  <!-- Zone 03b: Kellen-Rand (geschlossene 2-Rail-Satinsäule, Stiche senkrecht zum Rand) -->',
-        '  <g id="layer_03_biberschwanz_rand" inkscape:groupmode="layer" inkscape:label="03b Kelle Rand (Satin)">',
-        '    <path id="08-biber_03_tail_rim"',
-        f'          d="{zones["tail_rim_d"]}"',
-        f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
-        '          inkstitch:satin_column="True"',
-        '          inkstitch:zigzag_spacing_mm="0.34"',
-        '          inkstitch:pull_compensation_mm="0.06"',
-        '          inkstitch:center_walk_underlay="True"',
-        '          inkstitch:trim_after="True" />',
-        "  </g>",
-        "",
-    ]
 
     # Zone 04: Winter beanie cuff (7 vertical ribs) + dome (0° horizontal) + radial pom-pom (circular 2-rail satin wheel)
     lines += [
