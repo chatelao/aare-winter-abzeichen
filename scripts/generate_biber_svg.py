@@ -193,10 +193,10 @@ def build_radial_pompom_satin_d(
 
 def build_temp_8c_satin_columns() -> list[tuple[str, str]]:
     """Mathematically crisp 2-rail satin columns for '8°C' matching original.png bbox."""
-    eight_top = arc_satin_column_d(cx=31.9, cy=14.3, rx=1.22, ry=1.10, half_w=0.56, start_deg=0, end_deg=360, steps=24, closed=True)
-    eight_bot = arc_satin_column_d(cx=31.9, cy=16.9, rx=1.40, ry=1.28, half_w=0.58, start_deg=0, end_deg=360, steps=24, closed=True)
-    degree = arc_satin_column_d(cx=35.8, cy=13.95, rx=0.78, ry=0.78, half_w=0.38, start_deg=0, end_deg=360, steps=20, closed=True)
-    letter_c = arc_satin_column_d(cx=40.1, cy=15.6, rx=2.15, ry=2.35, half_w=0.58, start_deg=48, end_deg=312, steps=28, closed=False)
+    eight_top = arc_satin_column_d(cx=31.9, cy=14.3, rx=1.22, ry=1.10, half_w=0.45, start_deg=0, end_deg=360, steps=24, closed=True)
+    eight_bot = arc_satin_column_d(cx=31.9, cy=16.9, rx=1.40, ry=1.28, half_w=0.46, start_deg=0, end_deg=360, steps=24, closed=True)
+    degree = arc_satin_column_d(cx=35.8, cy=13.95, rx=0.78, ry=0.78, half_w=0.30, start_deg=0, end_deg=360, steps=20, closed=True)
+    letter_c = arc_satin_column_d(cx=40.1, cy=15.6, rx=2.15, ry=2.35, half_w=0.46, start_deg=48, end_deg=312, steps=28, closed=False)
 
     return [
         ("08-biber_05_8_top", eight_top),
@@ -289,8 +289,14 @@ def build_tail_satin_rim_and_lattice(tail_mask: np.ndarray, to_mm, to_px) -> tup
     return rim_satin_d, lattice_paths, outer_pts
 
 
-def mask_to_svg_paths(mask: np.ndarray, to_mm, min_area: float = 35.0, eps_px: float = 1.4) -> list[str]:
-    """Convert a binary mask into a list of smooth evenodd SVG paths (preserving holes)."""
+def mask_to_svg_paths(
+    mask: np.ndarray,
+    to_mm,
+    min_area: float = 35.0,
+    eps_px: float = 1.4,
+    min_hole_area: float = 200.0,
+) -> list[str]:
+    """Convert a binary mask into a list of smooth evenodd SVG paths (preserving intentional holes only)."""
     contours, hierarchy = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
     if hierarchy is None or len(contours) == 0:
         return []
@@ -307,7 +313,7 @@ def mask_to_svg_paths(mask: np.ndarray, to_mm, min_area: float = 35.0, eps_px: f
         parts = [outer_d]
         child = hier[i][2]
         while child != -1:
-            if cv2.contourArea(contours[child]) >= 18:
+            if cv2.contourArea(contours[child]) >= min_hole_area:
                 hd = contour_to_smooth_d(contours[child], to_mm, eps_px=1.0, chaikin_iters=2)
                 if hd:
                     parts.append(hd)
