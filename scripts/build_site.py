@@ -85,16 +85,29 @@ def render_badge_card(badge: dict, prov: dict, has_dst: bool) -> str:
           </figcaption>
         </figure>
 
-        <figure class="compare-item">
-          <div class="img-wrap">
-            <img src="badges/{slug}/zonierung.svg" alt="Zonierung {html.escape(badge['title'])}" loading="lazy">
-          </div>
-          <figcaption>
-            <span class="step-num">2</span>
-            <strong>Zonierung</strong>
-            <span class="muted">Stichzonen &amp; Winkel</span>
-          </figcaption>
-        </figure>
+        <div class="middle-stack">
+          <figure class="compare-item">
+            <div class="img-wrap img-wrap-compact">
+              <img src="badges/{slug}/zonierung.svg" alt="Zonierung {html.escape(badge['title'])}" loading="lazy">
+            </div>
+            <figcaption>
+              <span class="step-num">2a</span>
+              <strong>Zonierung</strong>
+              <span class="muted">Stichzonen &amp; Winkel</span>
+            </figcaption>
+          </figure>
+
+          <figure class="compare-item">
+            <div class="img-wrap img-wrap-compact">
+              <img src="badges/{slug}/abzeichen.svg" alt="Rohes Ink/Stitch SVG {html.escape(badge['title'])}" loading="lazy">
+            </div>
+            <figcaption>
+              <span class="step-num">2b</span>
+              <strong>abzeichen.svg</strong>
+              <span class="muted">Rohe Ink/Stitch-Datei</span>
+            </figcaption>
+          </figure>
+        </div>
 
         <figure class="compare-item">
           <div class="img-wrap">
@@ -390,13 +403,30 @@ def main() -> int:
       display: flex;
       flex-direction: column;
     }}
+    .middle-stack {{
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      min-height: 0;
+    }}
+    .middle-stack .compare-item {{
+      flex: 1 1 0;
+      min-height: 0;
+    }}
     .img-wrap {{
+      flex: 1;
       aspect-ratio: 4 / 3;
       background: #fff;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 0.5rem;
+      min-height: 0;
+    }}
+    .img-wrap-compact {{
+      aspect-ratio: auto;
+      padding: 0.35rem;
+      min-height: 120px;
     }}
     .img-wrap img {{
       max-width: 100%;
