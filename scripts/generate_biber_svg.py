@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Generate improved multi-zone Ink/Stitch SVG and zoning SVG for the original 08-biber badge.
+"""Generate refined multi-zone Ink/Stitch SVG and zoning SVG for the original 08-biber badge.
 
-Applies all Ink/Stitch v3.3.0 embroidery learnings to the original cross-hatched beaver:
+Improvements applied:
   - 50.0 x 50.0 mm diamond on dyed dark-navy twill fabric (#0F306C, ignore_object=True)
-  - Single thread color (#36A9D2) -> 0 color changes per patch
-  - Genuine 2.3 mm 2-Rail Satin Column merrowed-edge diamond border (fixes invalid stroke_method="zigzag")
-  - Mathematically crisp 2-Rail Satin Columns for "8°C" with center_walk_underlay + trim_after (no bridge!)
-  - Multi-zone Chaikin-smoothed separation of:
-      * Body, head, paws & hind leg (-45° Tatami, inset underlay)
-      * Cross-hatched paddle tail / Kelle (-20°, NO underlay so lattice holes stay razor-sharp & open)
-      * 7 individual winter beanie cuff ribs (82°, NO underlay)
-      * Winter beanie dome & pom-pom (0° horizontal fill, inset underlay)
-      * 2 front teeth (90°, NO underlay)
+  - Genuine 2.3 mm 2-Rail Satin Column merrowed-edge diamond border
+  - Crisp 2-Rail Satin Columns for "8°C" with center_walk_underlay + trim_after
+  - Winter beanie split into:
+      * Radial pom-pom (Bommel): closed circular 2-rail satin wheel radiating from center
+      * Dome: horizontal (0°) fill with inset underlay
+      * 7 individual vertical cuff ribs (82°, no underlay)
+  - Paddle tail (Kelle) split into:
+      * Smooth closed 2-rail satin rim (0.90 mm wide, stitches strictly perpendicular to border)
+      * Crisp clipped diamond lattice bars at +58° and -18° (3-pass Bean-Stitch strictly parallel to bars)
+  - Upper body / head / paws: fur-aligned fill angle (-18°, sweeping head -> rump/tail) with inset underlay
+  - 2 front teeth: 90° no-underlay fill
 """
 
 from __future__ import annotations
@@ -38,6 +40,10 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = ROOT / "data" / "badges.json"
 BIBER_DIR = ROOT / "badges" / "08-biber"
 
+# Pom-pom geometry measured from original.png
+POM_CX, POM_CY = 27.08, 21.88
+POM_RX, POM_RY = 1.62, 1.44
+
 
 def chaikin_smooth(pts: list[tuple[float, float]], iterations: int = 2) -> list[tuple[float, float]]:
     """Apply closed-loop Chaikin corner cutting to eliminate raster staircasing."""
@@ -56,14 +62,24 @@ def chaikin_smooth(pts: list[tuple[float, float]], iterations: int = 2) -> list[
     return cur
 
 
-def contour_to_smooth_d(contour: np.ndarray, to_mm, eps_px: float = 1.4, chaikin_iters: int = 2) -> str:
+def contour_to_smooth_pts(contour: np.ndarray, to_mm, eps_px: float = 1.4, chaikin_iters: int = 2) -> list[tuple[float, float]]:
     peri = cv2.arcLength(contour, True)
     approx = cv2.approxPolyDP(contour, max(eps_px, 0.0016 * peri), True)
     if len(approx) < 3:
-        return ""
+        return []
     pts = [to_mm(float(p[0][0]), float(p[0][1])) for p in approx]
-    pts = chaikin_smooth(pts, iterations=chaikin_iters)
+    return chaikin_smooth(pts, iterations=chaikin_iters)
+
+
+def pts_to_closed_d(pts: list[tuple[float, float]]) -> str:
     return "M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in pts) + " Z"
+
+
+def contour_to_smooth_d(contour: np.ndarray, to_mm, eps_px: float = 1.4, chaikin_iters: int = 2) -> str:
+    pts = contour_to_smooth_pts(contour, to_mm, eps_px=eps_px, chaikin_iters=chaikin_iters)
+    if not pts:
+        return ""
+    return pts_to_closed_d(pts)
 
 
 def build_diamond_satin_border_d(
@@ -145,9 +161,38 @@ def arc_satin_column_d(
     return " ".join([d_out, d_in] + rungs)
 
 
+def build_radial_pompom_satin_d(
+    cx: float = POM_CX,
+    cy: float = POM_CY,
+    rx: float = POM_RX,
+    ry: float = POM_RY,
+    r_inner: float = 0.14,
+    steps: int = 28,
+) -> str:
+    """Build a closed circular 2-rail satin wheel so every stitch radiates from the center."""
+    outer_pts = []
+    inner_pts = []
+    for i in range(steps):
+        ang = 2.0 * math.pi * i / steps
+        ca, sa = math.cos(ang), math.sin(ang)
+        outer_pts.append((cx + rx * ca, cy + ry * sa))
+        inner_pts.append((cx + r_inner * ca, cy + r_inner * sa))
+
+    d_out = pts_to_closed_d(outer_pts)
+    d_in = pts_to_closed_d(inner_pts)
+    rungs = []
+    for k in range(4):
+        ang = 2.0 * math.pi * k / 4.0
+        ca, sa = math.cos(ang), math.sin(ang)
+        rungs.append(
+            f"M {cx + (rx + 0.3) * ca:.2f},{cy + (ry + 0.3) * sa:.2f} "
+            f"L {cx + max(0.02, r_inner * 0.4) * ca:.2f},{cy + max(0.02, r_inner * 0.4) * sa:.2f}"
+        )
+    return " ".join([d_out, d_in] + rungs)
+
+
 def build_temp_8c_satin_columns() -> list[tuple[str, str]]:
     """Mathematically crisp 2-rail satin columns for '8°C' matching original.png bbox."""
-    # Aligned to original.png bbox: x in [29.8, 42.6], y in [12.7, 18.6]
     eight_top = arc_satin_column_d(cx=31.9, cy=14.3, rx=1.22, ry=1.10, half_w=0.56, start_deg=0, end_deg=360, steps=24, closed=True)
     eight_bot = arc_satin_column_d(cx=31.9, cy=16.9, rx=1.40, ry=1.28, half_w=0.58, start_deg=0, end_deg=360, steps=24, closed=True)
     degree = arc_satin_column_d(cx=35.8, cy=13.95, rx=0.78, ry=0.78, half_w=0.38, start_deg=0, end_deg=360, steps=20, closed=True)
@@ -159,6 +204,89 @@ def build_temp_8c_satin_columns() -> list[tuple[str, str]]:
         ("08-biber_05_deg", degree),
         ("08-biber_05_C", letter_c),
     ]
+
+
+def build_tail_satin_rim_and_lattice(tail_mask: np.ndarray, to_mm, to_px) -> tuple[str, list[str], list[tuple[float, float]]]:
+    """Build a smooth 2-rail satin outer rim for the paddle tail and crisp clipped diagonal lattice bars.
+
+    Outer rim: stitches run strictly perpendicular (satin) to the curved tail border.
+    Lattice bars: 3-pass Bean-Stitch running strictly parallel to each diamond bar (+58° and -18°).
+    """
+    # Fill all interior diamond holes to get the pure outer silhouette of the paddle tail
+    cnts, _ = cv2.findContours(tail_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    outer_cnt = max(cnts, key=cv2.contourArea)
+    filled = np.zeros_like(tail_mask)
+    cv2.drawContours(filled, [outer_cnt], -1, 255, thickness=cv2.FILLED)
+
+    # Smooth silhouette gently before extracting outer & inner rails via distance transform
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    filled = cv2.morphologyEx(filled, cv2.MORPH_CLOSE, k)
+    filled = cv2.morphologyEx(filled, cv2.MORPH_OPEN, k)
+
+    # Compute exact inward distance (in px) for a ~0.92 mm satin rim width
+    scale_px_per_mm = abs(to_px(10.0, 0.0)[0] - to_px(0.0, 0.0)[0]) / 10.0
+    rim_width_mm = 0.90
+    inset_px = max(6, int(round(rim_width_mm * scale_px_per_mm)))
+    dist = cv2.distanceTransform(filled, cv2.DIST_L2, 5)
+    inner_filled = (dist > inset_px).astype(np.uint8) * 255
+
+    # Extract smooth outer & inner contours
+    c_out, _ = cv2.findContours(filled, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    c_in, _ = cv2.findContours(inner_filled, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    outer_pts = contour_to_smooth_pts(max(c_out, key=cv2.contourArea), to_mm, eps_px=2.2, chaikin_iters=2)
+    inner_pts = contour_to_smooth_pts(max(c_in, key=cv2.contourArea), to_mm, eps_px=2.0, chaikin_iters=2)
+
+    # Build 6 clean crossing rungs distributed evenly along the outer rail to nearest inner point
+    rungs: list[str] = []
+    n_out = len(outer_pts)
+    for r_idx in range(6):
+        op = outer_pts[(r_idx * n_out) // 6]
+        ip = min(inner_pts, key=lambda q: (q[0] - op[0]) ** 2 + (q[1] - op[1]) ** 2)
+        dx, dy = op[0] - ip[0], op[1] - ip[1]
+        L = math.hypot(dx, dy) or 1.0
+        # Slight overshoot on both sides so Ink/Stitch reliably detects every rung crossing
+        ox, oy = op[0] + 0.30 * dx / L, op[1] + 0.30 * dy / L
+        ix, iy = ip[0] - 0.30 * dx / L, ip[1] - 0.30 * dy / L
+        rungs.append(f"M {ox:.2f},{oy:.2f} L {ix:.2f},{iy:.2f}")
+
+    rim_satin_d = " ".join([pts_to_closed_d(outer_pts), pts_to_closed_d(inner_pts)] + rungs)
+
+    # Generate two crisp families of parallel diagonal lattice lines clipped cleanly inside inner_filled
+    # Measured from original.png via HoughLinesP: +58° and -18°
+    lattice_clip = (dist > max(3, inset_px - 3)).astype(np.uint8)
+    ys, xs = np.where(filled > 0)
+    cx_mm, cy_mm = to_mm(float(xs.mean()), float(ys.mean()))
+    half_span = 16.0
+
+    lattice_paths: list[str] = []
+    for angle_deg, spacing_mm in [(58.0, 2.35), (-18.0, 2.35)]:
+        ang = math.radians(angle_deg)
+        tx, ty = math.cos(ang), math.sin(ang)    # along line
+        nx, ny = -ty, tx                          # perpendicular offset
+        for k_off in range(-9, 10):
+            off = k_off * spacing_mm
+            ox, oy = cx_mm + off * nx, cy_mm + off * ny
+            # Sample densely along line in mm and keep contiguous inside segments
+            in_seg: list[tuple[float, float]] = []
+            ts = np.linspace(-half_span, half_span, 240)
+            for t in ts:
+                xm, ym = ox + t * tx, oy + t * ty
+                px, py = to_px(xm, ym)
+                inside = 0 <= px < lattice_clip.shape[1] and 0 <= py < lattice_clip.shape[0] and lattice_clip[py, px] > 0
+                if inside:
+                    in_seg.append((xm, ym))
+                else:
+                    if len(in_seg) >= 6:
+                        p0, p1 = in_seg[0], in_seg[-1]
+                        if math.hypot(p1[0] - p0[0], p1[1] - p0[1]) >= 1.2:
+                            lattice_paths.append(f"M {p0[0]:.2f},{p0[1]:.2f} L {p1[0]:.2f},{p1[1]:.2f}")
+                    in_seg = []
+            if len(in_seg) >= 6:
+                p0, p1 = in_seg[0], in_seg[-1]
+                if math.hypot(p1[0] - p0[0], p1[1] - p0[1]) >= 1.2:
+                    lattice_paths.append(f"M {p0[0]:.2f},{p0[1]:.2f} L {p1[0]:.2f},{p1[1]:.2f}")
+
+    return rim_satin_d, lattice_paths, outer_pts
 
 
 def mask_to_svg_paths(mask: np.ndarray, to_mm, min_area: float = 35.0, eps_px: float = 1.4) -> list[str]:
@@ -188,7 +316,7 @@ def mask_to_svg_paths(mask: np.ndarray, to_mm, min_area: float = 35.0, eps_px: f
     return paths
 
 
-def extract_biber_zones(badge: dict) -> dict[str, list[str]]:
+def extract_biber_zones(badge: dict) -> dict:
     """Segment the original cross-hatched beaver into clean semantic embroidery zones."""
     img_bgr = cv2.imread(str(BIBER_DIR / "original.png"), cv2.IMREAD_COLOR)
     img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
@@ -202,8 +330,6 @@ def extract_biber_zones(badge: dict) -> dict[str, list[str]]:
     def to_px(x_mm: float, y_mm: float) -> tuple[int, int]:
         return int(round(pcx + (x_mm - VIEW_HALF) / scale)), int(round(pcy + (y_mm - VIEW_HALF) / scale))
 
-    # Build a clean diagonal split line between the beaver's rump and the cross-hatched paddle tail
-    # (in mm: separates tail right of x≈44.2..47.5 along the rump curve)
     tail_poly_mm = [
         (43.2, 51.5),
         (45.2, 46.8),
@@ -221,13 +347,9 @@ def extract_biber_zones(badge: dict) -> dict[str, list[str]]:
     hier = hierarchy[0]
 
     body_mask = np.zeros((h, w), dtype=np.uint8)
-    zones: dict[str, list[str]] = {
-        "body": [],
-        "tail": [],
-        "beanie_dome": [],
-        "beanie_cuff": [],
-        "teeth": [],
-    }
+    dome_mask = np.zeros((h, w), dtype=np.uint8)
+    beanie_cuff: list[str] = []
+    teeth: list[str] = []
 
     for i, cnt in enumerate(contours):
         if hier[i][3] != -1:
@@ -241,11 +363,10 @@ def extract_biber_zones(badge: dict) -> dict[str, list[str]]:
         x1, y1 = to_mm(x + bw, y + bh)
         cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
 
-        # Skip raster-traced '8°C' (replaced with exact 2-rail satin columns)
+        # Skip raster-traced '8°C'
         if cy < 19.5 and 28.0 < cx < 44.5:
             continue
 
-        # Build isolated mask for this component with its holes
         comp = np.zeros((h, w), dtype=np.uint8)
         cv2.drawContours(comp, [cnt], -1, 255, thickness=cv2.FILLED)
         child = hier[i][2]
@@ -254,25 +375,39 @@ def extract_biber_zones(badge: dict) -> dict[str, list[str]]:
             child = hier[child][0]
 
         if 20.0 <= cy < 26.2 and cx < 31.0 and area > 1200:
-            zones["beanie_dome"].extend(mask_to_svg_paths(comp, to_mm, min_area=30, eps_px=1.2))
+            dome_mask = cv2.bitwise_or(dome_mask, comp)
         elif 25.5 <= cy < 30.2 and cx < 31.5 and area < 900:
-            zones["beanie_cuff"].extend(mask_to_svg_paths(comp, to_mm, min_area=30, eps_px=0.9))
+            beanie_cuff.extend(mask_to_svg_paths(comp, to_mm, min_area=30, eps_px=0.9))
         elif 34.0 <= cy < 37.5 and cx < 19.5 and area < 600:
-            zones["teeth"].extend(mask_to_svg_paths(comp, to_mm, min_area=20, eps_px=0.9))
+            teeth.extend(mask_to_svg_paths(comp, to_mm, min_area=20, eps_px=0.9))
         else:
-            # Accumulate body + tail components, then split cleanly by tail_region
             body_mask = cv2.bitwise_or(body_mask, comp)
 
-    # Split body and cross-hatched paddle tail cleanly
+    # Cut pom-pom cleanly off the top of the beanie dome (above y=22.90 mm)
+    _, cut_py = to_px(POM_CX, 22.90)
+    dome_only_mask = dome_mask.copy()
+    dome_only_mask[:cut_py, :] = 0
+    beanie_dome = mask_to_svg_paths(dome_only_mask, to_mm, min_area=30, eps_px=1.1)
+
+    # Split body and paddle tail, then construct crisp satin rim + clipped lattice
     tail_mask = cv2.bitwise_and(body_mask, tail_region)
     rump_body_mask = cv2.bitwise_and(body_mask, cv2.bitwise_not(tail_region))
+    body = mask_to_svg_paths(rump_body_mask, to_mm, min_area=40, eps_px=1.3)
+    tail_rim_d, tail_lattice_d, tail_outer_pts = build_tail_satin_rim_and_lattice(tail_mask, to_mm, to_px)
 
-    zones["body"] = mask_to_svg_paths(rump_body_mask, to_mm, min_area=40, eps_px=1.3)
-    zones["tail"] = mask_to_svg_paths(tail_mask, to_mm, min_area=40, eps_px=1.0)
-    return zones
+    return {
+        "body": body,
+        "teeth": teeth,
+        "beanie_cuff": beanie_cuff,
+        "beanie_dome": beanie_dome,
+        "pompom_d": build_radial_pompom_satin_d(),
+        "tail_rim_d": tail_rim_d,
+        "tail_lattice_d": tail_lattice_d,
+        "tail_outer_pts": tail_outer_pts,
+    }
 
 
-def build_abzeichen_svg(badge: dict, zones: dict[str, list[str]]) -> str:
+def build_abzeichen_svg(badge: dict, zones: dict) -> str:
     base_c = badge["base_color"]
     motif_c = badge["motif_color"]
     outer_d = rounded_diamond_path(DIAMOND_SIDE_MM, CORNER_RADIUS_MM)
@@ -287,12 +422,12 @@ def build_abzeichen_svg(badge: dict, zones: dict[str, list[str]]) -> str:
         f'     width="{CANVAS_MM:.1f}mm" height="{CANVAS_MM:.1f}mm"',
         f'     viewBox="0 0 {CANVAS_MM:.1f} {CANVAS_MM:.1f}">',
         f'  <title>{html.escape("Aare-Winterabzeichen " + badge["title"] + " (Ink/Stitch)")}</title>',
-        f'  <desc>{html.escape(f"50,0 x 50,0 mm Raute auf dunkelblauem Twill ({base_c}), 0 Farbwechsel, 1 Garnfarbe ({motif_c}).")}</desc>',
+        f'  <desc>{html.escape(f"50,0 x 50,0 mm Raute auf dunkelblauem Twill ({base_c}), 0 Farbwechsel, 1 Garnfarbe ({motif_c}). Radialer Bommel, Satin-Kellenrand + paralleles Rautengitter, Oberkörper-Stichrichtung -18° entlang Fellverlauf.")}</desc>',
         "  <metadata>",
         "    <inkstitch:inkstitch_svg_version>4</inkstitch:inkstitch_svg_version>",
         "  </metadata>",
         "",
-        '  <!-- Referenz-Trägerstoff: Dunkelblauer Twill (nicht gestickt, maximale Kontrastbasis) -->',
+        '  <!-- Referenz-Trägerstoff: Dunkelblauer Twill (nicht gestickt) -->',
         '  <g id="layer_00_twill_stoff" inkscape:groupmode="layer" inkscape:label="00 Twill-Trägerstoff (nicht gestickt)">',
         '    <path id="08-biber_00_twill"',
         f'          d="{outer_d}"',
@@ -300,8 +435,8 @@ def build_abzeichen_svg(badge: dict, zones: dict[str, list[str]]) -> str:
         '          inkstitch:ignore_object="True" />',
         "  </g>",
         "",
-        '  <!-- Zone 01: Biberkörper, Kopf & Pfoten (Tatami -45°, Underlay Inset für scharfe Voids) -->',
-        '  <g id="layer_01_biber_koerper" inkscape:groupmode="layer" inkscape:label="01 Biberkörper &amp; Kopf">',
+        '  <!-- Zone 01: Biberkörper, Kopf & Pfoten (-18° entlang Fellrichtung, Underlay-Inset) -->',
+        '  <g id="layer_01_biber_koerper" inkscape:groupmode="layer" inkscape:label="01 Biberkörper (-18° Fellrichtung)">',
     ]
 
     for idx, d in enumerate(zones["body"], start=1):
@@ -310,12 +445,12 @@ def build_abzeichen_svg(badge: dict, zones: dict[str, list[str]]) -> str:
             f'          d="{d}"',
             f'          style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
             '          inkstitch:fill_method="auto_fill"',
-            '          inkstitch:angle="-45"',
+            '          inkstitch:angle="-18"',
             '          inkstitch:row_spacing_mm="0.22"',
             '          inkstitch:pull_compensation_mm="0.06"',
             '          inkstitch:max_stitch_length_mm="4.50"',
             '          inkstitch:fill_underlay="True"',
-            '          inkstitch:fill_underlay_angle="45"',
+            '          inkstitch:fill_underlay_angle="72"',
             '          inkstitch:fill_underlay_row_spacing_mm="1.10"',
             '          inkstitch:fill_underlay_inset_mm="0.45"',
             '          inkstitch:staggers="4"',
@@ -324,9 +459,9 @@ def build_abzeichen_svg(badge: dict, zones: dict[str, list[str]]) -> str:
     lines.append("  </g>")
     lines.append("")
 
-    # Zone 02: 2 front teeth (no underlay so teeth stay separated & crisp)
+    # Zone 02: 2 front teeth
     lines += [
-        '  <!-- Zone 02: Nagezähne (ohne Underlay für scharfe Trennung) -->',
+        '  <!-- Zone 02: Nagezähne (90°, ohne Underlay für scharfe Trennung) -->',
         '  <g id="layer_02_nagezaehne" inkscape:groupmode="layer" inkscape:label="02 Nagezähne">',
     ]
     for idx, d in enumerate(zones["teeth"], start=1):
@@ -344,32 +479,42 @@ def build_abzeichen_svg(badge: dict, zones: dict[str, list[str]]) -> str:
     lines.append("  </g>")
     lines.append("")
 
-    # Zone 03: Cross-hatched paddle tail (NO underlay, NO pull bloat -> open sharp diamond lattice!)
+    # Zone 03: Paddle tail (Kelle): parallel 3-pass Bean-Stitch diamond lattice + perpendicular 2-rail satin rim
     lines += [
-        '  <!-- Zone 03: Biberschwanz / Kelle (-20°, ohne Underlay für offenes Rautengitter) -->',
-        '  <g id="layer_03_biberschwanz" inkscape:groupmode="layer" inkscape:label="03 Biberschwanz (Kelle)">',
+        '  <!-- Zone 03a: Kellen-Rautengitter (+58° / -18°, 3-fach Bean-Stitch parallel zum Gitter) -->',
+        '  <g id="layer_03_biberschwanz_gitter" inkscape:groupmode="layer" inkscape:label="03a Kelle Rautengitter (Bean-Stitch)">',
     ]
-    for idx, d in enumerate(zones["tail"], start=1):
+    for idx, ld in enumerate(zones["tail_lattice_d"], start=1):
         lines += [
-            f'    <path id="08-biber_03_tail_{idx}"',
-            f'          d="{d}"',
-            f'          style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
-            '          inkstitch:fill_method="auto_fill"',
-            '          inkstitch:angle="-20"',
-            '          inkstitch:row_spacing_mm="0.22"',
-            '          inkstitch:pull_compensation_mm="0.0"',
-            '          inkstitch:max_stitch_length_mm="4.50"',
-            '          inkstitch:fill_underlay="False"',
-            '          inkstitch:staggers="4"',
+            f'    <path id="08-biber_03_lat_{idx}"',
+            f'          d="{ld}"',
+            f'          style="fill:none;stroke:{motif_c};stroke-width:0.45;stroke-linecap:round"',
+            '          inkstitch:stroke_method="running_stitch"',
+            '          inkstitch:running_stitch_length_mm="1.4"',
+            '          inkstitch:bean_stitch_repeats="1"',
             '          inkstitch:trim_after="True" />',
         ]
-    lines.append("  </g>")
-    lines.append("")
-
-    # Zone 04: Winter beanie cuff (7 vertical ribs, no underlay) + dome & pom-pom (0° horizontal)
     lines += [
-        '  <!-- Zone 04: Wintermütze (7 Rippen 82° ohne Underlay + Kuppel/Bommel 0°) -->',
-        '  <g id="layer_04_wintermuetze" inkscape:groupmode="layer" inkscape:label="04 Wintermütze &amp; Bommel">',
+        "  </g>",
+        "",
+        '  <!-- Zone 03b: Kellen-Rand (geschlossene 2-Rail-Satinsäule, Stiche senkrecht zum Rand) -->',
+        '  <g id="layer_03_biberschwanz_rand" inkscape:groupmode="layer" inkscape:label="03b Kelle Rand (Satin)">',
+        '    <path id="08-biber_03_tail_rim"',
+        f'          d="{zones["tail_rim_d"]}"',
+        f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
+        '          inkstitch:satin_column="True"',
+        '          inkstitch:zigzag_spacing_mm="0.34"',
+        '          inkstitch:pull_compensation_mm="0.06"',
+        '          inkstitch:center_walk_underlay="True"',
+        '          inkstitch:trim_after="True" />',
+        "  </g>",
+        "",
+    ]
+
+    # Zone 04: Winter beanie cuff (7 vertical ribs) + dome (0° horizontal) + radial pom-pom (circular 2-rail satin wheel)
+    lines += [
+        '  <!-- Zone 04: Wintermütze (7 Rippen 82°, Kuppel 0°, Bommel radial) -->',
+        '  <g id="layer_04_wintermuetze" inkscape:groupmode="layer" inkscape:label="04 Wintermütze &amp; radialer Bommel">',
     ]
     for idx, d in enumerate(zones["beanie_cuff"], start=1):
         lines += [
@@ -393,13 +538,23 @@ def build_abzeichen_svg(badge: dict, zones: dict[str, list[str]]) -> str:
             '          inkstitch:row_spacing_mm="0.22"',
             '          inkstitch:pull_compensation_mm="0.05"',
             '          inkstitch:fill_underlay="True"',
-            '          inkstitch:fill_underlay_inset_mm="0.35"',
+            '          inkstitch:fill_underlay_inset_mm="0.30"',
             '          inkstitch:trim_after="True" />',
         ]
-    lines.append("  </g>")
-    lines.append("")
+    lines += [
+        '    <path id="08-biber_04_pompom_radial"',
+        f'          d="{zones["pompom_d"]}"',
+        f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
+        '          inkstitch:satin_column="True"',
+        '          inkstitch:zigzag_spacing_mm="0.32"',
+        '          inkstitch:pull_compensation_mm="0.05"',
+        '          inkstitch:center_walk_underlay="False"',
+        '          inkstitch:trim_after="True" />',
+        "  </g>",
+        "",
+    ]
 
-    # Zone 05: Crisp 2-Rail Satin Columns for "8°C" with trim_after
+    # Zone 05: Crisp 2-Rail Satin Columns for "8°C"
     lines += [
         '  <!-- Zone 05: Temperatur «8°C» als echte 2-Rail-Satinsäulen mit Fadenschnitt -->',
         '  <g id="layer_05_temperatur" inkscape:groupmode="layer" inkscape:label="05 Temperatur 8°C (Satin)">',
@@ -438,7 +593,7 @@ def build_abzeichen_svg(badge: dict, zones: dict[str, list[str]]) -> str:
     return "\n".join(lines)
 
 
-def build_zonierung_svg(badge: dict, zones: dict[str, list[str]]) -> str:
+def build_zonierung_svg(badge: dict, zones: dict) -> str:
     outer_d = rounded_diamond_path(DIAMOND_SIDE_MM, CORNER_RADIUS_MM)
     border_d = rounded_diamond_path(DIAMOND_SIDE_MM - 0.5, CORNER_RADIUS_MM)
     base_c = badge["base_color"]
@@ -446,12 +601,14 @@ def build_zonierung_svg(badge: dict, zones: dict[str, list[str]]) -> str:
     c_body = "#38bdf8"
     c_tail = "#22d3ee"
     c_hat = "#a78bfa"
+    c_pom = "#e879f9"
     c_temp = "#facc15"
     c_border = "#f43f5e"
 
     body_d = " ".join(zones["body"] + zones["teeth"])
-    tail_d = " ".join(zones["tail"])
     hat_d = " ".join(zones["beanie_cuff"] + zones["beanie_dome"])
+    tail_rim_outline = pts_to_closed_d(zones["tail_outer_pts"])
+    lat_d = " ".join(zones["tail_lattice_d"])
 
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -460,8 +617,7 @@ def build_zonierung_svg(badge: dict, zones: dict[str, list[str]]) -> str:
         f'  <title>{html.escape("Zonierung: Aare-Winterabzeichen " + badge["title"])}</title>',
         "  <defs>",
         hatch_pattern_def("h_twill", "#ffffff", 45, 2.2, 0.14),
-        hatch_pattern_def("h_body", "#082f49", -45, 1.8, 0.22),
-        hatch_pattern_def("h_tail", "#164e63", -20, 1.8, 0.24),
+        hatch_pattern_def("h_body", "#082f49", -18, 1.8, 0.22),
         hatch_pattern_def("h_hat", "#3b0764", 0, 1.8, 0.22),
         "  </defs>",
         "",
@@ -472,10 +628,11 @@ def build_zonierung_svg(badge: dict, zones: dict[str, list[str]]) -> str:
         f'    <path d="{outer_d}" fill="url(#h_twill)" stroke="none" />',
         f'    <path d="{body_d}" fill="{c_body}" fill-opacity="0.90" fill-rule="evenodd" stroke="#082f49" stroke-width="0.22" />',
         f'    <path d="{body_d}" fill="url(#h_body)" fill-rule="evenodd" stroke="none" />',
-        f'    <path d="{tail_d}" fill="{c_tail}" fill-opacity="0.92" fill-rule="evenodd" stroke="#164e63" stroke-width="0.22" />',
-        f'    <path d="{tail_d}" fill="url(#h_tail)" fill-rule="evenodd" stroke="none" />',
+        f'    <path d="{lat_d}" fill="none" stroke="{c_tail}" stroke-width="0.48" stroke-linecap="round" />',
+        f'    <path d="{tail_rim_outline}" fill="none" stroke="{c_tail}" stroke-width="0.92" stroke-linejoin="round" />',
         f'    <path d="{hat_d}" fill="{c_hat}" fill-opacity="0.92" fill-rule="evenodd" stroke="#3b0764" stroke-width="0.22" />',
         f'    <path d="{hat_d}" fill="url(#h_hat)" fill-rule="evenodd" stroke="none" />',
+        f'    <ellipse cx="{POM_CX:.2f}" cy="{POM_CY:.2f}" rx="{POM_RX:.2f}" ry="{POM_RY:.2f}" fill="{c_pom}" stroke="#701a75" stroke-width="0.25" />',
         f'    <text x="36.0" y="18.0" font-family="DejaVu Sans, sans-serif" font-size="6.8" font-weight="bold" fill="{c_temp}" stroke="#713f12" stroke-width="0.2" text-anchor="middle">8°C</text>',
         f'    <path d="{border_d}" fill="none" stroke="{c_border}" stroke-width="2.3" stroke-opacity="0.92" stroke-linejoin="round" />',
         f'    <text x="{VIEW_HALF:.1f}" y="74.2" font-family="DejaVu Sans, sans-serif" font-size="2.3" fill="#475569" text-anchor="middle">50,0 × 50,0 mm Raute · 0 Farbwechsel (Twill + 1 Garn)</text>',
@@ -483,7 +640,7 @@ def build_zonierung_svg(badge: dict, zones: dict[str, list[str]]) -> str:
         "",
         '  <g transform="translate(75, 11)" font-family="DejaVu Sans, sans-serif">',
         '    <text x="0" y="0" font-size="3.2" font-weight="bold" fill="#0f172a">8°C Biber</text>',
-        '    <text x="0" y="3.7" font-size="2.0" fill="#64748b">Optimierte Multi-Zonen-Stickung</text>',
+        '    <text x="0" y="3.7" font-size="2.0" fill="#64748b">Fellverlauf · Satin-Kelle · Radial</text>',
         '    <line x1="0" y1="5.8" x2="38" y2="5.8" stroke="#cbd5e1" stroke-width="0.3" />',
         "",
         f'    <rect x="0" y="8.5" width="3.6" height="2.6" rx="0.4" fill="{base_c}" stroke="#0f172a" stroke-width="0.2" />',
@@ -492,15 +649,15 @@ def build_zonierung_svg(badge: dict, zones: dict[str, list[str]]) -> str:
         "",
         f'    <rect x="0" y="15.5" width="3.6" height="2.6" rx="0.4" fill="{c_body}" stroke="#082f49" stroke-width="0.2" />',
         '    <text x="5" y="16.9" font-size="2.0" font-weight="bold" fill="#0f172a">01–02 Körper &amp; Zähne</text>',
-        '    <text x="5" y="19.2" font-size="1.75" fill="#64748b">-45° · 0,22 mm · Underlay Inset</text>',
+        '    <text x="5" y="19.2" font-size="1.75" fill="#64748b">-18° Fellverlauf · Underlay Inset</text>',
         "",
         f'    <rect x="0" y="22.5" width="3.6" height="2.6" rx="0.4" fill="{c_tail}" stroke="#164e63" stroke-width="0.2" />',
-        '    <text x="5" y="23.9" font-size="2.0" font-weight="bold" fill="#0f172a">03 Biberschwanz</text>',
-        '    <text x="5" y="26.2" font-size="1.75" fill="#64748b">-20° · Ohne Underlay (Gitter)</text>',
+        '    <text x="5" y="23.9" font-size="2.0" font-weight="bold" fill="#0f172a">03 Kelle (Rand + Gitter)</text>',
+        '    <text x="5" y="26.2" font-size="1.75" fill="#64748b">Satin-Rand · Bean +58°/-18°</text>',
         "",
         f'    <rect x="0" y="29.5" width="3.6" height="2.6" rx="0.4" fill="{c_hat}" stroke="#3b0764" stroke-width="0.2" />',
-        '    <text x="5" y="30.9" font-size="2.0" font-weight="bold" fill="#0f172a">04 Wintermütze</text>',
-        '    <text x="5" y="33.2" font-size="1.75" fill="#64748b">7 Rippen 82° · Kuppel 0°</text>',
+        '    <text x="5" y="30.9" font-size="2.0" font-weight="bold" fill="#0f172a">04 Mütze &amp; Bommel</text>',
+        '    <text x="5" y="33.2" font-size="1.75" fill="#64748b">Rippen 82° · Kuppel 0° · Radial</text>',
         "",
         f'    <rect x="0" y="36.5" width="3.6" height="2.6" rx="0.4" fill="{c_temp}" stroke="#713f12" stroke-width="0.2" />',
         '    <text x="5" y="37.9" font-size="2.0" font-weight="bold" fill="#0f172a">05 Text «8°C»</text>',
@@ -525,7 +682,16 @@ def main() -> int:
     data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
     badge = [b for b in data["badges"] if b["slug"] == "08-biber"][0]
     zones = extract_biber_zones(badge)
-    print("Extracted 08-biber zones:", {k: len(v) for k, v in zones.items()})
+    print(
+        "Extracted 08-biber zones:",
+        {
+            "body": len(zones["body"]),
+            "teeth": len(zones["teeth"]),
+            "beanie_cuff": len(zones["beanie_cuff"]),
+            "beanie_dome": len(zones["beanie_dome"]),
+            "tail_lattice_bars": len(zones["tail_lattice_d"]),
+        },
+    )
 
     (BIBER_DIR / "abzeichen.svg").write_text(build_abzeichen_svg(badge, zones), encoding="utf-8")
     (BIBER_DIR / "zonierung.svg").write_text(build_zonierung_svg(badge, zones), encoding="utf-8")
