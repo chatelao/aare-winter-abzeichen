@@ -1,15 +1,18 @@
-.PHONY: all svgs render site validate clean
+.PHONY: all svgs render photoreal site validate clean
 
 RENDER_MODE ?= native
 BADGES ?= 08-biber
 
-all: render site validate
+all: render photoreal site validate
 
 svgs:
 	python3 scripts/generate_badge_svgs.py
 
 render:
 	xvfb-run -a python3 scripts/render_badges.py --mode $(RENDER_MODE) --badges "$(BADGES)"
+
+photoreal:
+	python3 scripts/render_photoreal.py --badges "$(BADGES)" --width 1100 --supersample 2
 
 site:
 	python3 scripts/build_site.py --output _site --badges "$(BADGES)"

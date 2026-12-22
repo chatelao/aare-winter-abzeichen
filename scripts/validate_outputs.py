@@ -72,6 +72,24 @@ def main() -> int:
             if not p.is_file() or p.stat().st_size < 200:
                 errors.append(f"Missing or tiny site asset: {p}")
 
+    photoreal_manifest_path = ROOT / "build" / "photoreal_manifest.json"
+    photoreal_count = 0
+    if photoreal_manifest_path.is_file():
+        photoreal_manifest = json.loads(photoreal_manifest_path.read_text(encoding="utf-8"))
+        site_manifest = site_dir / "photoreal_manifest.json"
+        if not site_manifest.is_file() or site_manifest.stat().st_size < 50:
+            errors.append(f"Missing or tiny photoreal manifest in site: {site_manifest}")
+        for badge in badges:
+            slug = badge["slug"]
+            views = photoreal_manifest.get("badges", {}).get(slug, {}).get("views", [])
+            for view in views:
+                rel = view.get("file", "")
+                p = site_dir / rel
+                if not rel or not p.is_file() or p.stat().st_size < 10_000:
+                    errors.append(f"Missing or tiny photoreal render: {p}")
+                else:
+                    photoreal_count += 1
+
     index_html = site_dir / "index.html"
     if not index_html.is_file() or index_html.stat().st_size < 1000:
         errors.append(f"Missing or tiny site index: {index_html}")
@@ -82,7 +100,10 @@ def main() -> int:
             print(f"  - {e}", file=sys.stderr)
         return 1
 
-    print(f"[validate] OK — all {len(badges)} badge(s), SVGs, and site outputs verified.")
+    print(
+        f"[validate] OK — all {len(badges)} badge(s), SVGs, site outputs, "
+        f"and {photoreal_count} photoreal view(s) verified."
+    )
     return 0
 
 

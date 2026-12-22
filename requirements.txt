@@ -1,3 +1,4 @@
 Pillow>=10.0.0
 numpy>=1.26.0
 opencv-python-headless>=4.9.0
+embroidery-render @ git+https://github.com/davidmedeel/embroidery-render.git@v1.6.0

@@ -119,6 +119,14 @@ jobs:
           set -euo pipefail
           xvfb-run -a python scripts/render_badges.py --mode "${RENDER_ENGINE:-native}" --badges "${BADGES_SCOPE}"
 
+      - name: Render 4 photorealistic lighting views (embroidery-render)
+        shell: bash
+        env:
+          BADGES_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.badges || '08-biber' }}
+        run: |
+          set -euo pipefail
+          python scripts/render_photoreal.py --badges "${BADGES_SCOPE}" --width 1100 --supersample 2
+
       - name: Build static GitHub Pages gallery
         shell: bash
         env:

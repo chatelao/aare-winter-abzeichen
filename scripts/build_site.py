@@ -26,7 +26,61 @@ def copy_asset(src: Path, dst: Path) -> bool:
     return False
 
 
-def render_badge_card(badge: dict, prov: dict, has_dst: bool) -> str:
+def render_photoreal_section(
+    badge: dict,
+    photoreal_views: list[dict],
+    engine: str = "davidmedeel/embroidery-render",
+    version: str = "",
+) -> str:
+    if not photoreal_views:
+        return ""
+
+    version_tag = f" v{version}" if version else ""
+    cards = []
+    for view in photoreal_views:
+        file_rel = html.escape(view["file"])
+        title = html.escape(view["title"])
+        subtitle = html.escape(view.get("subtitle", ""))
+        description = html.escape(view.get("description", ""))
+        cards.append(
+            f"""
+          <figure class="photoreal-card">
+            <a class="photoreal-img-link" href="{file_rel}" target="_blank" rel="noopener" title="{title} in voller Auflösung öffnen">
+              <img src="{file_rel}" alt="{html.escape(badge['title'])} – {title} ({subtitle})" loading="lazy">
+            </a>
+            <figcaption class="photoreal-caption">
+              <div class="photoreal-caption-head">
+                <strong>{title}</strong>
+                <span class="light-pill">{subtitle}</span>
+              </div>
+              <span class="muted photoreal-desc">{description}</span>
+            </figcaption>
+          </figure>"""
+        )
+
+    return f"""
+      <section class="photoreal-section" aria-label="Fotorealistisches 3D-Rendering aus {len(photoreal_views)} Lichtrichtungen">
+        <div class="photoreal-head">
+          <div>
+            <h3>Fotorealistisches 3D-Rendering ({len(photoreal_views)} Lichtrichtungen)</h3>
+            <p class="muted photoreal-sub">Direkt aus der <code>.dst</code>-Stickdatei mit Fadenhöhe, Twist-Normalen, Kajiya-Kay-Glanz und Schlagschatten berechnet.</p>
+          </div>
+          <a class="engine-pill badge-photoreal" href="https://github.com/{html.escape(engine)}" target="_blank" rel="noopener">{html.escape(engine)}{html.escape(version_tag)}</a>
+        </div>
+        <div class="photoreal-grid">
+          {''.join(cards)}
+        </div>
+      </section>"""
+
+
+def render_badge_card(
+    badge: dict,
+    prov: dict,
+    has_dst: bool,
+    photoreal_views: list[dict] | None = None,
+    photoreal_engine: str = "davidmedeel/embroidery-render",
+    photoreal_version: str = "",
+) -> str:
     slug = badge["slug"]
     engine = prov.get("engine", "svg_raster_preview")
     engine_label = (
@@ -52,6 +106,13 @@ def render_badge_card(badge: dict, prov: dict, has_dst: bool) -> str:
         f"<a class='btn btn-primary' href='dst/{slug}.dst' download>DST-Stickdatei (.dst)</a>"
         if has_dst
         else ""
+    )
+
+    photoreal_html = render_photoreal_section(
+        badge,
+        photoreal_views or [],
+        engine=photoreal_engine,
+        version=photoreal_version,
     )
 
     return f"""
@@ -120,6 +181,7 @@ def render_badge_card(badge: dict, prov: dict, has_dst: bool) -> str:
           </figcaption>
         </figure>
       </div>
+      {photoreal_html}
 
       <div class="card-actions">
         <a class="btn" href="badges/{slug}/original.png" download>Original (.png)</a>
@@ -170,11 +232,20 @@ def main() -> int:
     badges = [b for b in data["badges"] if not selected or b["slug"] in selected]
     manifest_path = BUILD_DIR / "render_manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.is_file() else {"badges": {}}
+    photoreal_manifest_path = BUILD_DIR / "photoreal_manifest.json"
+    photoreal_manifest = (
+        json.loads(photoreal_manifest_path.read_text(encoding="utf-8"))
+        if photoreal_manifest_path.is_file()
+        else {"badges": {}}
+    )
+    photoreal_engine = photoreal_manifest.get("engine", "davidmedeel/embroidery-render")
+    photoreal_version = photoreal_manifest.get("version", "")
 
     cards_html = []
     nav_links = []
     native_count = 0
     dst_count = 0
+    photoreal_view_count = 0
 
     for badge in badges:
         slug = badge["slug"]
@@ -190,6 +261,13 @@ def main() -> int:
         if has_dst:
             dst_count += 1
 
+        copied_photoreal: list[dict] = []
+        for view in photoreal_manifest.get("badges", {}).get(slug, {}).get("views", []):
+            rel = view.get("file", "")
+            if rel and copy_asset(BUILD_DIR / rel, out_dir / rel):
+                copied_photoreal.append(view)
+                photoreal_view_count += 1
+
         prov = manifest.get("badges", {}).get(slug, {})
         if prov.get("engine") == "native_inkstitch":
             native_count += 1
@@ -199,11 +277,32 @@ def main() -> int:
             f"<span class='dot' style='background:{badge['base_color']};border-color:{badge['motif_color']}'></span>"
             f"{html.escape(badge['label'])} {html.escape(badge['name'])}</a>"
         )
-        cards_html.append(render_badge_card(badge, prov, has_dst))
+        cards_html.append(
+            render_badge_card(
+                badge,
+                prov,
+                has_dst,
+                photoreal_views=copied_photoreal,
+                photoreal_engine=photoreal_engine,
+                photoreal_version=photoreal_version,
+            )
+        )
 
     copy_asset(manifest_path, out_dir / "render_manifest.json")
+    has_photoreal_manifest = copy_asset(photoreal_manifest_path, out_dir / "photoreal_manifest.json")
     copy_asset(ROOT / "Abzeichen.md", out_dir / "Abzeichen.md")
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
+
+    photoreal_stat = (
+        f"<div class=\"stat\"><strong>{photoreal_view_count}</strong> Fotorealistische Lichtansichten</div>"
+        if photoreal_view_count
+        else ""
+    )
+    photoreal_footer = (
+        ' · <a href="photoreal_manifest.json">photoreal_manifest.json</a>'
+        if has_photoreal_manifest
+        else ""
+    )
 
     built_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     rules = data["global_rules"]
@@ -482,6 +581,110 @@ def main() -> int:
       flex-shrink: 0;
     }}
     .muted {{ color: var(--muted); }}
+    .photoreal-section {{
+      margin-top: 1.15rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }}
+    .photoreal-head {{
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.65rem;
+      margin-bottom: 0.85rem;
+    }}
+    .photoreal-head h3 {{
+      margin: 0;
+      font-size: 1.02rem;
+      color: var(--text);
+    }}
+    .photoreal-sub {{
+      margin: 0.15rem 0 0;
+      font-size: 0.84rem;
+    }}
+    .badge-photoreal {{
+      background: #e0f2fe;
+      border-color: #7dd3fc;
+      color: #0369a1;
+      text-decoration: none;
+    }}
+    .badge-photoreal:hover {{
+      background: #bae6fd;
+    }}
+    .photoreal-grid {{
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.85rem;
+    }}
+    .photoreal-card {{
+      margin: 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }}
+    .photoreal-card:hover {{
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(15,23,42,0.08);
+    }}
+    .photoreal-img-link {{
+      display: block;
+      background: #0b1930;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+    }}
+    .photoreal-img-link img {{
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }}
+    .photoreal-caption {{
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.3rem;
+      padding: 0.65rem 0.75rem;
+      border-top: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 0.82rem;
+    }}
+    .photoreal-caption-head {{
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+      width: 100%;
+    }}
+    .light-pill {{
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.7rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #1e293b;
+      white-space: nowrap;
+    }}
+    .photoreal-desc {{
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }}
+    @media (max-width: 1000px) {{
+      .photoreal-grid {{
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }}
+    }}
+    @media (max-width: 600px) {{
+      .photoreal-grid {{
+        grid-template-columns: 1fr;
+      }}
+    }}
     .card-actions {{
       display: flex;
       flex-wrap: wrap;
@@ -560,6 +763,7 @@ def main() -> int:
         <div class="stat"><strong>{rules['color_changes_per_patch']}</strong> Farbwechsel / Patch</div>
         <div class="stat"><strong>{native_count}/{len(badges)}</strong> Ink/Stitch-Render</div>
         <div class="stat"><strong>{dst_count}</strong> DST-Dateien</div>
+        {photoreal_stat}
       </div>
     </div>
   </header>
@@ -575,13 +779,16 @@ def main() -> int:
   </main>
 
   <footer>
-    Generiert am {built_at} · Build: <code>{html.escape(args.version)}</code> · Quelle: <a href="Abzeichen.md">Abzeichen.md</a> · <a href="render_manifest.json">render_manifest.json</a>
+    Generiert am {built_at} · Build: <code>{html.escape(args.version)}</code> · Quelle: <a href="Abzeichen.md">Abzeichen.md</a> · <a href="render_manifest.json">render_manifest.json</a>{photoreal_footer}
   </footer>
 </body>
 </html>
 """
     (out_dir / "index.html").write_text(page, encoding="utf-8")
-    print(f"[site] Built {out_dir / 'index.html'} ({len(data['badges'])} badges, native={native_count}, dst={dst_count})")
+    print(
+        f"[site] Built {out_dir / 'index.html'} "
+        f"({len(badges)} badges, native={native_count}, dst={dst_count}, photoreal_views={photoreal_view_count})"
+    )
     return 0
 
 
