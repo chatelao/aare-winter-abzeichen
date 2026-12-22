@@ -90,6 +90,24 @@ def main() -> int:
                 else:
                     photoreal_count += 1
 
+    density_manifest_path = ROOT / "build" / "density_manifest.json"
+    density_count = 0
+    if density_manifest_path.is_file():
+        density_manifest = json.loads(density_manifest_path.read_text(encoding="utf-8"))
+        site_density_manifest = site_dir / "density_manifest.json"
+        if not site_density_manifest.is_file() or site_density_manifest.stat().st_size < 50:
+            errors.append(f"Missing or tiny density manifest in site: {site_density_manifest}")
+        for badge in badges:
+            slug = badge["slug"]
+            info = density_manifest.get("badges", {}).get(slug)
+            if info:
+                rel = info.get("file", "")
+                p = site_dir / rel
+                if not rel or not p.is_file() or p.stat().st_size < 10_000:
+                    errors.append(f"Missing or tiny density heatmap: {p}")
+                else:
+                    density_count += 1
+
     index_html = site_dir / "index.html"
     if not index_html.is_file() or index_html.stat().st_size < 1000:
         errors.append(f"Missing or tiny site index: {index_html}")
@@ -102,7 +120,7 @@ def main() -> int:
 
     print(
         f"[validate] OK — all {len(badges)} badge(s), SVGs, site outputs, "
-        f"and {photoreal_count} photoreal view(s) verified."
+        f"{photoreal_count} photoreal view(s), and {density_count} density heatmap(s) verified."
     )
     return 0
 

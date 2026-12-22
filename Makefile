@@ -1,9 +1,9 @@
-.PHONY: all svgs render photoreal site validate clean
+.PHONY: all svgs render photoreal photoreal-gif density site validate clean
 
 RENDER_MODE ?= native
 BADGES ?= 08-biber
 
-all: render photoreal site validate
+all: render photoreal photoreal-gif density site validate
 
 svgs:
 	python3 scripts/generate_badge_svgs.py
@@ -13,6 +13,12 @@ render:
 
 photoreal:
 	python3 scripts/render_photoreal.py --badges "$(BADGES)" --width 1100 --supersample 2
+
+photoreal-gif:
+	python3 scripts/render_light_gif.py --badges "$(BADGES)" --width 600 --supersample 2 --frames 36 --duration-ms 110 --colors 128
+
+density:
+	python3 scripts/render_density_heatmap.py --badges "$(BADGES)" --width 1100
 
 site:
 	python3 scripts/build_site.py --output _site --badges "$(BADGES)"

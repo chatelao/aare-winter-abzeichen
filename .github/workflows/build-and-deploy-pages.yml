@@ -127,6 +127,22 @@ jobs:
           set -euo pipefail
           python scripts/render_photoreal.py --badges "${BADGES_SCOPE}" --width 1100 --supersample 2
 
+      - name: Render 360° orbiting-light animated GIF
+        shell: bash
+        env:
+          BADGES_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.badges || '08-biber' }}
+        run: |
+          set -euo pipefail
+          python scripts/render_light_gif.py --badges "${BADGES_SCOPE}" --width 600 --supersample 2 --frames 36 --duration-ms 110 --colors 128
+
+      - name: Render stitch-density heatmap (pyembroidery + SciPy cKDTree)
+        shell: bash
+        env:
+          BADGES_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.badges || '08-biber' }}
+        run: |
+          set -euo pipefail
+          python scripts/render_density_heatmap.py --badges "${BADGES_SCOPE}" --width 1100
+
       - name: Build static GitHub Pages gallery
         shell: bash
         env:

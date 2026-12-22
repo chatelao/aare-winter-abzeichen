@@ -31,11 +31,61 @@ def render_photoreal_section(
     photoreal_views: list[dict],
     engine: str = "davidmedeel/embroidery-render",
     version: str = "",
+    orbit_gif: str = "",
+    density_info: dict | None = None,
 ) -> str:
-    if not photoreal_views:
+    if not photoreal_views and not orbit_gif and not density_info:
         return ""
 
     version_tag = f" v{version}" if version else ""
+    analysis_items: list[str] = []
+
+    if orbit_gif:
+        gif_rel = html.escape(orbit_gif)
+        analysis_items.append(
+            f"""
+          <figure class="analysis-card">
+            <a class="analysis-img-link" href="{gif_rel}" target="_blank" rel="noopener" title="360°-Lichtanimation als GIF öffnen">
+              <img src="{gif_rel}" alt="{html.escape(badge['title'])} – 360°-Lichtorbit Animation" loading="lazy">
+            </a>
+            <figcaption class="analysis-caption">
+              <div class="analysis-caption-head">
+                <strong>360°-Lichtorbit (Endlosschleife)</strong>
+                <a class="btn btn-sm" href="{gif_rel}" download>GIF (.gif)</a>
+              </div>
+              <span class="muted">Kreisende Lichtquelle (36 Frames, 18°–54° Elevation) zeigt Fadenglanz &amp; Relief aus allen Richtungen.</span>
+            </figcaption>
+          </figure>"""
+        )
+
+    if density_info and density_info.get("file"):
+        hm_rel = html.escape(density_info["file"])
+        lt05 = density_info.get("lt_0_50_pct", 0)
+        lt025 = density_info.get("lt_0_25_pct", 0)
+        dups = density_info.get("duplicates_lt_0_01_mm", 0)
+        med = density_info.get("median_mm", 0)
+        analysis_items.append(
+            f"""
+          <figure class="analysis-card">
+            <a class="analysis-img-link" href="{hm_rel}" target="_blank" rel="noopener" title="Stichdichte-Heatmap in voller Auflösung öffnen">
+              <img src="{hm_rel}" alt="{html.escape(badge['title'])} – Stichdichte-Heatmap (pyembroidery + SciPy cKDTree)" loading="lazy">
+            </a>
+            <figcaption class="analysis-caption">
+              <div class="analysis-caption-head">
+                <strong>Stichdichte-Heatmap (cKDTree)</strong>
+                <a class="btn btn-sm" href="{hm_rel}" download>Heatmap (.png)</a>
+              </div>
+              <span class="muted">≥ 0.50 mm grün bis 0.00 mm tiefrot · Median <strong>{med:.2f} mm</strong> · &lt;0.5 mm: <strong>{lt05}%</strong> · &lt;0.25 mm: <strong>{lt025}%</strong> · Duplikate: <strong>{dups}</strong></span>
+            </figcaption>
+          </figure>"""
+        )
+
+    analysis_html = (
+        f'<div class="analysis-grid">{"".join(analysis_items)}</div>'
+        if analysis_items
+        else ""
+    )
+
     cards = []
     for view in photoreal_views:
         file_rel = html.escape(view["file"])
@@ -62,11 +112,12 @@ def render_photoreal_section(
       <section class="photoreal-section" aria-label="Fotorealistisches 3D-Rendering aus {len(photoreal_views)} Lichtrichtungen">
         <div class="photoreal-head">
           <div>
-            <h3>Fotorealistisches 3D-Rendering ({len(photoreal_views)} Lichtrichtungen)</h3>
-            <p class="muted photoreal-sub">Direkt aus der <code>.dst</code>-Stickdatei mit Fadenhöhe, Twist-Normalen, Kajiya-Kay-Glanz und Schlagschatten berechnet.</p>
+            <h3>Fotorealistisches 3D-Rendering &amp; Qualitätsprüfung</h3>
+            <p class="muted photoreal-sub">Direkt aus der <code>.dst</code>-Stickdatei berechnet: 360°-Lichtorbit, Stichdichte-Heatmap (<code>pyembroidery + SciPy cKDTree</code>) und 4 statische Lichtrichtungen.</p>
           </div>
           <a class="engine-pill badge-photoreal" href="https://github.com/{html.escape(engine)}" target="_blank" rel="noopener">{html.escape(engine)}{html.escape(version_tag)}</a>
         </div>
+        {analysis_html}
         <div class="photoreal-grid">
           {''.join(cards)}
         </div>
@@ -80,6 +131,8 @@ def render_badge_card(
     photoreal_views: list[dict] | None = None,
     photoreal_engine: str = "davidmedeel/embroidery-render",
     photoreal_version: str = "",
+    orbit_gif: str = "",
+    density_info: dict | None = None,
 ) -> str:
     slug = badge["slug"]
     engine = prov.get("engine", "svg_raster_preview")
@@ -113,6 +166,8 @@ def render_badge_card(
         photoreal_views or [],
         engine=photoreal_engine,
         version=photoreal_version,
+        orbit_gif=orbit_gif,
+        density_info=density_info,
     )
 
     return f"""
@@ -240,6 +295,12 @@ def main() -> int:
     )
     photoreal_engine = photoreal_manifest.get("engine", "davidmedeel/embroidery-render")
     photoreal_version = photoreal_manifest.get("version", "")
+    density_manifest_path = BUILD_DIR / "density_manifest.json"
+    density_manifest = (
+        json.loads(density_manifest_path.read_text(encoding="utf-8"))
+        if density_manifest_path.is_file()
+        else {"badges": {}}
+    )
 
     cards_html = []
     nav_links = []
@@ -268,6 +329,14 @@ def main() -> int:
                 copied_photoreal.append(view)
                 photoreal_view_count += 1
 
+        orbit_rel = f"photoreal/{slug}/orbit_light.gif"
+        has_orbit_gif = copy_asset(BUILD_DIR / orbit_rel, out_dir / orbit_rel)
+
+        density_info = density_manifest.get("badges", {}).get(slug)
+        if density_info and density_info.get("file"):
+            if not copy_asset(BUILD_DIR / density_info["file"], out_dir / density_info["file"]):
+                density_info = None
+
         prov = manifest.get("badges", {}).get(slug, {})
         if prov.get("engine") == "native_inkstitch":
             native_count += 1
@@ -285,11 +354,14 @@ def main() -> int:
                 photoreal_views=copied_photoreal,
                 photoreal_engine=photoreal_engine,
                 photoreal_version=photoreal_version,
+                orbit_gif=orbit_rel if has_orbit_gif else "",
+                density_info=density_info,
             )
         )
 
     copy_asset(manifest_path, out_dir / "render_manifest.json")
     has_photoreal_manifest = copy_asset(photoreal_manifest_path, out_dir / "photoreal_manifest.json")
+    has_density_manifest = copy_asset(density_manifest_path, out_dir / "density_manifest.json")
     copy_asset(ROOT / "Abzeichen.md", out_dir / "Abzeichen.md")
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
@@ -299,9 +371,8 @@ def main() -> int:
         else ""
     )
     photoreal_footer = (
-        ' · <a href="photoreal_manifest.json">photoreal_manifest.json</a>'
-        if has_photoreal_manifest
-        else ""
+        (' · <a href="photoreal_manifest.json">photoreal_manifest.json</a>' if has_photoreal_manifest else "")
+        + (' · <a href="density_manifest.json">density_manifest.json</a>' if has_density_manifest else "")
     )
 
     built_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -611,6 +682,63 @@ def main() -> int:
     }}
     .badge-photoreal:hover {{
       background: #bae6fd;
+    }}
+    .analysis-grid {{
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.95rem;
+      margin-bottom: 1rem;
+    }}
+    .analysis-card {{
+      margin: 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+    }}
+    .analysis-img-link {{
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0b1526;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+    }}
+    .analysis-img-link img {{
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }}
+    .analysis-caption {{
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.35rem;
+      padding: 0.7rem 0.85rem;
+      border-top: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 0.83rem;
+    }}
+    .analysis-caption-head {{
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+    }}
+    .btn-sm {{
+      padding: 0.22rem 0.58rem;
+      font-size: 0.76rem;
+    }}
+    @media (max-width: 780px) {{
+      .analysis-grid {{
+        grid-template-columns: 1fr;
+      }}
     }}
     .photoreal-grid {{
       display: grid;
