@@ -413,11 +413,79 @@ def extract_biber_zones(badge: dict) -> dict:
     # Split body and paddle tail with clean overlap so no gap shows at the rump-tail seam
     tail_mask = cv2.bitwise_and(body_mask, tail_region)
     rump_body_mask = cv2.bitwise_and(body_mask, cv2.bitwise_not(body_cut_region))
-    body = mask_to_svg_paths(rump_body_mask, to_mm, min_area=40, eps_px=1.3)
+
+    # Anatomically segment the beaver body along the built-in dark-navy fur creases:
+    #   1. hinterschenkel (-55°): whole rounded thigh; back cut runs perpendicular to back curvature
+    #                             from (41.8, 36.2) to inner hip crease (38.6, 39.0)
+    #   2. pfote (8°):            front paws, belly & flat hind foot following arm/hip/ankle creases
+    #   3. kopf (15°):            whole head & ear following the dark-navy cheek/chin contour
+    #   4. ruecken (-25°):        clean remaining torso/shoulder/back
+    # Stitch order: hinterschenkel -> ruecken -> kopf -> pfote
+    def poly_mask(pts_mm: list[tuple[float, float]]) -> np.ndarray:
+        m = np.zeros((h, w), dtype=np.uint8)
+        cv2.fillPoly(m, [np.array([to_px(x, y) for x, y in pts_mm], dtype=np.int32)], 255)
+        return m
+
+    p_schenkel = poly_mask([
+        (41.8, 36.2), (38.6, 39.0), (36.0, 39.6), (34.0, 41.0), (32.8, 43.2),
+        (32.4, 45.6), (33.4, 48.0), (35.8, 48.6), (35.8, 52.5), (48.0, 52.5),
+        (48.0, 35.0),
+    ])
+    p_kopf = poly_mask([
+        (13.0, 26.5), (27.4, 26.5), (28.0, 30.2), (27.7, 33.0), (27.0, 35.0),
+        (25.4, 36.6), (22.6, 38.0), (19.0, 38.4), (13.0, 38.4),
+    ])
+    p_pfote = poly_mask([
+        (13.0, 38.4), (19.0, 38.4), (22.6, 38.0), (25.6, 39.4), (29.2, 40.6),
+        (32.8, 41.2), (32.4, 45.6), (33.4, 48.0), (35.8, 48.6), (35.8, 52.5),
+        (13.0, 52.5),
+    ])
+
+    # Mutually exclusive base partition + tiny ~0.2 mm seam dilation inside rump_body_mask
+    # (prevents pull-compensation gaps without creating thick red overlap bands)
+    m_schenkel_core = cv2.bitwise_and(rump_body_mask, p_schenkel)
+    m_kopf_core = cv2.bitwise_and(cv2.bitwise_and(rump_body_mask, p_kopf), cv2.bitwise_not(m_schenkel_core))
+    m_pfote_core = cv2.bitwise_and(
+        cv2.bitwise_and(rump_body_mask, p_pfote),
+        cv2.bitwise_not(cv2.bitwise_or(m_schenkel_core, m_kopf_core)),
+    )
+    m_ruecken_core = cv2.bitwise_and(
+        rump_body_mask,
+        cv2.bitwise_not(cv2.bitwise_or(cv2.bitwise_or(m_schenkel_core, m_kopf_core), m_pfote_core)),
+    )
+
+    seam_k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+
+    def with_tiny_overlap(core: np.ndarray) -> np.ndarray:
+        return cv2.bitwise_and(cv2.dilate(core, seam_k, iterations=1), rump_body_mask)
+
+    segment_defs = [
+        ("hinterschenkel", "Hinterschenkel", -55, 35, "#0284c7", with_tiny_overlap(m_schenkel_core)),
+        ("ruecken", "Rücken", -25, 65, "#38bdf8", with_tiny_overlap(m_ruecken_core)),
+        ("kopf", "Kopf", 15, 105, "#7dd3fc", with_tiny_overlap(m_kopf_core)),
+        ("pfote", "Pfote & Bauch", 8, 98, "#0ea5e9", with_tiny_overlap(m_pfote_core)),
+    ]
+
+    body_segments: list[dict] = []
+    for seg_id, seg_label, angle_deg, underlay_deg, z_color, seg_mask in segment_defs:
+        seg_paths = mask_to_svg_paths(seg_mask, to_mm, min_area=35, eps_px=1.15)
+        if seg_paths:
+            body_segments.append(
+                {
+                    "id": seg_id,
+                    "label": seg_label,
+                    "angle": angle_deg,
+                    "underlay_angle": underlay_deg,
+                    "z_color": z_color,
+                    "paths": seg_paths,
+                }
+            )
+
     tail_rim_d, tail_lattice_d, tail_outer_pts = build_tail_satin_rim_and_lattice(tail_mask, to_mm, to_px)
 
     return {
-        "body": body,
+        "body_segments": body_segments,
+        "body": [p for s in body_segments for p in s["paths"]],
         "teeth": teeth,
         "beanie_cuff": beanie_cuff,
         "beanie_dome": beanie_dome,
@@ -443,7 +511,7 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
         f'     width="{CANVAS_MM:.1f}mm" height="{CANVAS_MM:.1f}mm"',
         f'     viewBox="0 0 {CANVAS_MM:.1f} {CANVAS_MM:.1f}">',
         f'  <title>{html.escape("Aare-Winterabzeichen " + badge["title"] + " (Ink/Stitch)")}</title>',
-        f'  <desc>{html.escape(f"50,0 x 50,0 mm Raute auf dunkelblauem Twill ({base_c}), 0 Farbwechsel, 1 Garnfarbe ({motif_c}). Radialer Bommel, Satin-Kellenrand + paralleles Rautengitter, Oberkörper-Fellführung entlang der Körper-Mittelachse.")}</desc>',
+        f'  <desc>{html.escape(f"50,0 x 50,0 mm Raute auf dunkelblauem Twill ({base_c}), 0 Farbwechsel, 1 Garnfarbe ({motif_c}). Anatomisch segmentierter Biberkörper (Hinterschenkel -55°, Rücken -25°, Kopf 15°, Pfote 8°) mit Tatami Fill, Bruchzahl-Stagger 3.7 und Random-Stitch-Jitter; radialer Bommel, Satin-Kellenrand + paralleles Rautengitter.")}</desc>',
         "  <metadata>",
         "    <inkstitch:inkstitch_svg_version>4</inkstitch:inkstitch_svg_version>",
         "  </metadata>",
@@ -490,51 +558,33 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
         '          inkstitch:trim_after="True" />',
         "  </g>",
         "",
-        '  <!-- Zone 02: Biberkörper, Kopf & Pfoten (Guided Fill entlang Körper-Mittelachse, überdeckt Schwanzansatz) -->',
-        '  <g id="layer_01_biber_koerper" inkscape:groupmode="layer" inkscape:label="02 Biberkörper (Guided Fill Mittelachse)">',
+        '  <!-- Zone 02: Anatomisch segmentierter Biberkörper (Tatami Fill, Bruchzahl-Stagger 3.7, Random Stitch Jitter) -->',
+        '  <g id="layer_01_biber_koerper" inkscape:groupmode="layer" inkscape:label="02 Biberkörper (4x Tatami, Stagger 3.7)">',
     ]
 
-    main_body_idx = max(range(len(zones["body"])), key=lambda k: len(zones["body"][k])) + 1
-    for idx, d in enumerate(zones["body"], start=1):
-        # Main torso (largest body path) uses guided_fill following the curved body median
-        if idx == main_body_idx:
+    for seg in zones["body_segments"]:
+        seg_id = seg["id"]
+        seg_angle = seg["angle"]
+        seg_underlay = seg["underlay_angle"]
+        lines.append(f'    <!-- Segment: {html.escape(seg["label"])} ({seg_angle}°) -->')
+        for idx, d in enumerate(seg["paths"], start=1):
             lines += [
-                '    <g id="08-biber_01_body_guided_group">',
-                f'      <path id="08-biber_01_body_{idx}"',
-                f'            d="{d}"',
-                f'            style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
-                '            inkstitch:fill_method="guided_fill"',
-                '            inkstitch:guided_fill_strategy="0"',
-                '            inkstitch:angle="-21"',
-                '            inkstitch:row_spacing_mm="0.22"',
-                '            inkstitch:pull_compensation_mm="0.08"',
-                '            inkstitch:max_stitch_length_mm="4.50"',
-                '            inkstitch:fill_underlay="True"',
-                '            inkstitch:fill_underlay_angle="69"',
-                '            inkstitch:fill_underlay_row_spacing_mm="1.10"',
-                '            inkstitch:fill_underlay_inset_mm="0.45"',
-                '            inkstitch:staggers="4"',
-                '            inkstitch:trim_after="True" />',
-                '      <path id="08-biber_01_body_guide"',
-                '            d="M 15.0,31.5 C 24.0,31.0 34.0,35.0 45.0,43.5"',
-                '            style="fill:none;stroke:#0ea5e9;stroke-width:0.2;stroke-opacity:0.4;marker-start:url(#inkstitch-guide-line-marker)" />',
-                "    </g>",
-            ]
-        else:
-            lines += [
-                f'    <path id="08-biber_01_body_{idx}"',
+                f'    <path id="08-biber_01_{seg_id}_{idx}"',
                 f'          d="{d}"',
                 f'          style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
                 '          inkstitch:fill_method="auto_fill"',
-                '          inkstitch:angle="-21"',
-                '          inkstitch:row_spacing_mm="0.22"',
+                f'          inkstitch:angle="{seg_angle}"',
+                '          inkstitch:row_spacing_mm="0.24"',
                 '          inkstitch:pull_compensation_mm="0.08"',
                 '          inkstitch:max_stitch_length_mm="4.50"',
+                '          inkstitch:staggers="3.7"',
+                '          inkstitch:random_split_phase="True"',
+                '          inkstitch:random_split_jitter_percent="25"',
+                '          inkstitch:min_random_split_length_mm="1.4"',
                 '          inkstitch:fill_underlay="True"',
-                '          inkstitch:fill_underlay_angle="69"',
-                '          inkstitch:fill_underlay_row_spacing_mm="1.10"',
+                f'          inkstitch:fill_underlay_angle="{seg_underlay}"',
+                '          inkstitch:fill_underlay_row_spacing_mm="1.15"',
                 '          inkstitch:fill_underlay_inset_mm="0.45"',
-                '          inkstitch:staggers="4"',
                 '          inkstitch:trim_after="True" />',
             ]
     lines.append("  </g>")
@@ -654,7 +704,19 @@ def build_zonierung_svg(badge: dict, zones: dict) -> str:
     c_temp = "#facc15"
     c_border = "#f43f5e"
 
-    body_d = " ".join(zones["body"] + zones["teeth"])
+    seg_hatches = []
+    seg_paths_svg = []
+    for seg in zones["body_segments"]:
+        hid = f"h_{seg['id']}"
+        seg_hatches.append(hatch_pattern_def(hid, "#082f49", seg["angle"], 1.7, 0.22))
+        sd = " ".join(seg["paths"])
+        seg_paths_svg.append(
+            f'    <path d="{sd}" fill="{seg["z_color"]}" fill-opacity="0.92" fill-rule="evenodd" stroke="#082f49" stroke-width="0.22" />'
+        )
+        seg_paths_svg.append(
+            f'    <path d="{sd}" fill="url(#{hid})" fill-rule="evenodd" stroke="none" />'
+        )
+    teeth_d = " ".join(zones["teeth"])
     hat_d = " ".join(zones["beanie_cuff"] + zones["beanie_dome"])
     tail_rim_outline = pts_to_closed_d(zones["tail_outer_pts"])
     lat_d = " ".join(zones["tail_lattice_d"])
@@ -666,7 +728,7 @@ def build_zonierung_svg(badge: dict, zones: dict) -> str:
         f'  <title>{html.escape("Zonierung: Aare-Winterabzeichen " + badge["title"])}</title>',
         "  <defs>",
         hatch_pattern_def("h_twill", "#ffffff", 45, 2.2, 0.14),
-        hatch_pattern_def("h_body", "#082f49", -18, 1.8, 0.22),
+        *seg_hatches,
         hatch_pattern_def("h_hat", "#3b0764", 0, 1.8, 0.22),
         "  </defs>",
         "",
@@ -675,8 +737,8 @@ def build_zonierung_svg(badge: dict, zones: dict) -> str:
         '  <g transform="translate(1, 1)">',
         f'    <path d="{outer_d}" fill="{base_c}" stroke="none" />',
         f'    <path d="{outer_d}" fill="url(#h_twill)" stroke="none" />',
-        f'    <path d="{body_d}" fill="{c_body}" fill-opacity="0.90" fill-rule="evenodd" stroke="#082f49" stroke-width="0.22" />',
-        f'    <path d="{body_d}" fill="url(#h_body)" fill-rule="evenodd" stroke="none" />',
+        *seg_paths_svg,
+        f'    <path d="{teeth_d}" fill="{c_body}" fill-opacity="0.95" fill-rule="evenodd" stroke="#082f49" stroke-width="0.22" />',
         f'    <path d="{lat_d}" fill="none" stroke="{c_tail}" stroke-width="0.48" stroke-linecap="round" />',
         f'    <path d="{tail_rim_outline}" fill="none" stroke="{c_tail}" stroke-width="0.92" stroke-linejoin="round" />',
         f'    <path d="{hat_d}" fill="{c_hat}" fill-opacity="0.92" fill-rule="evenodd" stroke="#3b0764" stroke-width="0.22" />',
@@ -689,7 +751,7 @@ def build_zonierung_svg(badge: dict, zones: dict) -> str:
         "",
         '  <g transform="translate(75, 11)" font-family="DejaVu Sans, sans-serif">',
         '    <text x="0" y="0" font-size="3.2" font-weight="bold" fill="#0f172a">8°C Biber</text>',
-        '    <text x="0" y="3.7" font-size="2.0" fill="#64748b">Fellverlauf · Satin-Kelle · Radial</text>',
+        '    <text x="0" y="3.7" font-size="2.0" fill="#64748b">4× Tatami · Stagger 3.7 · Jitter</text>',
         '    <line x1="0" y1="5.8" x2="38" y2="5.8" stroke="#cbd5e1" stroke-width="0.3" />',
         "",
         f'    <rect x="0" y="8.5" width="3.6" height="2.6" rx="0.4" fill="{base_c}" stroke="#0f172a" stroke-width="0.2" />',
@@ -697,8 +759,8 @@ def build_zonierung_svg(badge: dict, zones: dict) -> str:
         f'    <text x="5" y="12.2" font-size="1.75" fill="#64748b">Unbestickte Basis · {base_c}</text>',
         "",
         f'    <rect x="0" y="15.5" width="3.6" height="2.6" rx="0.4" fill="{c_body}" stroke="#082f49" stroke-width="0.2" />',
-        '    <text x="5" y="16.9" font-size="2.0" font-weight="bold" fill="#0f172a">01–02 Körper &amp; Zähne</text>',
-        '    <text x="5" y="19.2" font-size="1.75" fill="#64748b">-18° Fellverlauf · Underlay Inset</text>',
+        '    <text x="5" y="16.9" font-size="2.0" font-weight="bold" fill="#0f172a">02 Körper (4 Segmente)</text>',
+        '    <text x="5" y="19.2" font-size="1.65" fill="#64748b">-55° / -25° / 15° / 8° · Stagger 3.7</text>',
         "",
         f'    <rect x="0" y="22.5" width="3.6" height="2.6" rx="0.4" fill="{c_tail}" stroke="#164e63" stroke-width="0.2" />',
         '    <text x="5" y="23.9" font-size="2.0" font-weight="bold" fill="#0f172a">03 Kelle (Rand + Gitter)</text>',
