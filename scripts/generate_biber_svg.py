@@ -442,7 +442,8 @@ def extract_biber_zones(badge: dict) -> dict:
     ])
 
     # Mutually exclusive base partition + tiny ~0.2 mm seam dilation inside rump_body_mask
-    # (prevents pull-compensation gaps without creating thick red overlap bands)
+    # Combine Rücken + Hinterschenkel into ONE seamless guided_fill zone (zero hard cut on back!),
+    # while Kopf (15°) and Pfote & Bauch (8°) stay separated along built-in dark-navy creases.
     m_schenkel_core = cv2.bitwise_and(rump_body_mask, p_schenkel)
     m_kopf_core = cv2.bitwise_and(cv2.bitwise_and(rump_body_mask, p_kopf), cv2.bitwise_not(m_schenkel_core))
     m_pfote_core = cv2.bitwise_and(
@@ -453,6 +454,7 @@ def extract_biber_zones(badge: dict) -> dict:
         rump_body_mask,
         cv2.bitwise_not(cv2.bitwise_or(cv2.bitwise_or(m_schenkel_core, m_kopf_core), m_pfote_core)),
     )
+    m_back_thigh_core = cv2.bitwise_or(m_schenkel_core, m_ruecken_core)
 
     seam_k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
 
@@ -460,14 +462,13 @@ def extract_biber_zones(badge: dict) -> dict:
         return cv2.bitwise_and(cv2.dilate(core, seam_k, iterations=1), rump_body_mask)
 
     segment_defs = [
-        ("hinterschenkel", "Hinterschenkel", -55, 35, "#0284c7", with_tiny_overlap(m_schenkel_core)),
-        ("ruecken", "Rücken", -25, 65, "#38bdf8", with_tiny_overlap(m_ruecken_core)),
-        ("kopf", "Kopf", 15, 105, "#7dd3fc", with_tiny_overlap(m_kopf_core)),
-        ("pfote", "Pfote & Bauch", 8, 98, "#0ea5e9", with_tiny_overlap(m_pfote_core)),
+        ("ruecken_schenkel", "Rücken & Hinterschenkel", -35, 55, "#0284c7", with_tiny_overlap(m_back_thigh_core), True),
+        ("kopf", "Kopf", 15, 105, "#7dd3fc", with_tiny_overlap(m_kopf_core), False),
+        ("pfote", "Pfote & Bauch", 8, 98, "#0ea5e9", with_tiny_overlap(m_pfote_core), False),
     ]
 
     body_segments: list[dict] = []
-    for seg_id, seg_label, angle_deg, underlay_deg, z_color, seg_mask in segment_defs:
+    for seg_id, seg_label, angle_deg, underlay_deg, z_color, seg_mask, is_guided in segment_defs:
         seg_paths = mask_to_svg_paths(seg_mask, to_mm, min_area=35, eps_px=1.15)
         if seg_paths:
             body_segments.append(
@@ -477,6 +478,7 @@ def extract_biber_zones(badge: dict) -> dict:
                     "angle": angle_deg,
                     "underlay_angle": underlay_deg,
                     "z_color": z_color,
+                    "is_guided": is_guided,
                     "paths": seg_paths,
                 }
             )
@@ -511,14 +513,14 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
         f'     width="{CANVAS_MM:.1f}mm" height="{CANVAS_MM:.1f}mm"',
         f'     viewBox="0 0 {CANVAS_MM:.1f} {CANVAS_MM:.1f}">',
         f'  <title>{html.escape("Aare-Winterabzeichen " + badge["title"] + " (Ink/Stitch)")}</title>',
-        f'  <desc>{html.escape(f"50,0 x 50,0 mm Raute auf dunkelblauem Twill ({base_c}), 0 Farbwechsel, 1 Garnfarbe ({motif_c}). Anatomisch segmentierter Biberkörper (Hinterschenkel -55°, Rücken -25°, Kopf 15°, Pfote 8°) mit Tatami Fill, Bruchzahl-Stagger 3.7 und Random-Stitch-Jitter; radialer Bommel, Satin-Kellenrand + paralleles Rautengitter.")}</desc>',
+        f'  <desc>{html.escape(f"50,0 x 50,0 mm Raute auf dunkelblauem Twill ({base_c}), 0 Farbwechsel, 1 Garnfarbe ({motif_c}). Rücken & Hinterschenkel nahtlos als Guided Fill entlang der gekrümmten Führungslinie (Stagger 3.7, Jitter 25%); Kopf (15°) & Pfote (8°) als Tatami entlang der Fellfalten.")}</desc>',
         "  <metadata>",
         "    <inkstitch:inkstitch_svg_version>4</inkstitch:inkstitch_svg_version>",
         "  </metadata>",
         "",
         "  <defs>",
         '    <marker id="inkstitch-guide-line-marker" orient="auto-start-reverse" refX="0" refY="0" overflow="visible">',
-        '      <circle cx="0" cy="0" r="0.5" fill="#0ea5e9" stroke="none" />',
+        '      <circle cx="0" cy="0" r="0.95" fill="#ff6b00" stroke="#0f172a" stroke-width="0.25" />',
         "    </marker>",
         "  </defs>",
         "",
@@ -558,35 +560,62 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
         '          inkstitch:trim_after="True" />',
         "  </g>",
         "",
-        '  <!-- Zone 02: Anatomisch segmentierter Biberkörper (Tatami Fill, Bruchzahl-Stagger 3.7, Random Stitch Jitter) -->',
-        '  <g id="layer_01_biber_koerper" inkscape:groupmode="layer" inkscape:label="02 Biberkörper (4x Tatami, Stagger 3.7)">',
+        '  <!-- Zone 02: Biberkörper (Rücken+Schenkel als nahtloses Guided Fill, Kopf & Pfote als Tatami; Stagger 3.7 + Jitter) -->',
+        '  <g id="layer_01_biber_koerper" inkscape:groupmode="layer" inkscape:label="02 Biberkörper (Guided Fill + Tatami, Stagger 3.7)">',
     ]
 
+    guide_curve_d = "M 28.0,31.8 C 34.5,33.5 39.8,37.8 42.6,47.2"
     for seg in zones["body_segments"]:
         seg_id = seg["id"]
         seg_angle = seg["angle"]
         seg_underlay = seg["underlay_angle"]
-        lines.append(f'    <!-- Segment: {html.escape(seg["label"])} ({seg_angle}°) -->')
+        is_guided = seg.get("is_guided", False)
+        lines.append(f'    <!-- Segment: {html.escape(seg["label"])} ({seg_angle}°{" · Guided Fill" if is_guided else ""}) -->')
+        main_idx = max(range(len(seg["paths"])), key=lambda k: len(seg["paths"][k])) + 1
         for idx, d in enumerate(seg["paths"], start=1):
-            lines += [
-                f'    <path id="08-biber_01_{seg_id}_{idx}"',
-                f'          d="{d}"',
-                f'          style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
-                '          inkstitch:fill_method="auto_fill"',
-                f'          inkstitch:angle="{seg_angle}"',
-                '          inkstitch:row_spacing_mm="0.24"',
-                '          inkstitch:pull_compensation_mm="0.08"',
-                '          inkstitch:max_stitch_length_mm="4.50"',
-                '          inkstitch:staggers="3.7"',
-                '          inkstitch:random_split_phase="True"',
-                '          inkstitch:random_split_jitter_percent="25"',
-                '          inkstitch:min_random_split_length_mm="1.4"',
-                '          inkstitch:fill_underlay="True"',
-                f'          inkstitch:fill_underlay_angle="{seg_underlay}"',
-                '          inkstitch:fill_underlay_row_spacing_mm="1.15"',
-                '          inkstitch:fill_underlay_inset_mm="0.45"',
-                '          inkstitch:trim_after="True" />',
-            ]
+            if is_guided and idx == main_idx:
+                lines += [
+                    f'    <g id="08-biber_01_{seg_id}_guided_group">',
+                    f'      <path id="08-biber_01_{seg_id}_{idx}"',
+                    f'            d="{d}"',
+                    f'            style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
+                    '            inkstitch:fill_method="guided_fill"',
+                    '            inkstitch:guided_fill_strategy="0"',
+                    f'            inkstitch:angle="{seg_angle}"',
+                    '            inkstitch:row_spacing_mm="0.22"',
+                    '            inkstitch:pull_compensation_mm="0.08"',
+                    '            inkstitch:max_stitch_length_mm="4.50"',
+                    '            inkstitch:staggers="3.7"',
+                    '            inkstitch:random_split_phase="True"',
+                    '            inkstitch:random_split_jitter_percent="25"',
+                    '            inkstitch:min_random_split_length_mm="1.4"',
+                    '            inkstitch:fill_underlay="False"',
+                    '            inkstitch:trim_after="True" />',
+                    f'      <path id="08-biber_01_{seg_id}_guide"',
+                    f'            d="{guide_curve_d}"',
+                    '            style="fill:none;stroke:#ff6b00;stroke-width:0.65;stroke-dasharray:1.6,0.9;stroke-linecap:round;marker-start:url(#inkstitch-guide-line-marker)" />',
+                    "    </g>",
+                ]
+            else:
+                lines += [
+                    f'    <path id="08-biber_01_{seg_id}_{idx}"',
+                    f'          d="{d}"',
+                    f'          style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
+                    '          inkstitch:fill_method="auto_fill"',
+                    f'          inkstitch:angle="{seg_angle}"',
+                    '          inkstitch:row_spacing_mm="0.24"',
+                    '          inkstitch:pull_compensation_mm="0.08"',
+                    '          inkstitch:max_stitch_length_mm="4.50"',
+                    '          inkstitch:staggers="3.7"',
+                    '          inkstitch:random_split_phase="True"',
+                    '          inkstitch:random_split_jitter_percent="25"',
+                    '          inkstitch:min_random_split_length_mm="1.4"',
+                    '          inkstitch:fill_underlay="True"',
+                    f'          inkstitch:fill_underlay_angle="{seg_underlay}"',
+                    '          inkstitch:fill_underlay_row_spacing_mm="1.15"',
+                    '          inkstitch:fill_underlay_inset_mm="0.45"',
+                    '          inkstitch:trim_after="True" />',
+                ]
     lines.append("  </g>")
     lines.append("")
 
@@ -738,6 +767,8 @@ def build_zonierung_svg(badge: dict, zones: dict) -> str:
         f'    <path d="{outer_d}" fill="{base_c}" stroke="none" />',
         f'    <path d="{outer_d}" fill="url(#h_twill)" stroke="none" />',
         *seg_paths_svg,
+        '    <path d="M 28.0,31.8 C 34.5,33.5 39.8,37.8 42.6,47.2" fill="none" stroke="#ff6b00" stroke-width="0.65" stroke-dasharray="1.6,0.9" stroke-linecap="round" />',
+        '    <circle cx="28.0" cy="31.8" r="0.85" fill="#ff6b00" stroke="#0f172a" stroke-width="0.22" />',
         f'    <path d="{teeth_d}" fill="{c_body}" fill-opacity="0.95" fill-rule="evenodd" stroke="#082f49" stroke-width="0.22" />',
         f'    <path d="{lat_d}" fill="none" stroke="{c_tail}" stroke-width="0.48" stroke-linecap="round" />',
         f'    <path d="{tail_rim_outline}" fill="none" stroke="{c_tail}" stroke-width="0.92" stroke-linejoin="round" />',
@@ -751,7 +782,7 @@ def build_zonierung_svg(badge: dict, zones: dict) -> str:
         "",
         '  <g transform="translate(75, 11)" font-family="DejaVu Sans, sans-serif">',
         '    <text x="0" y="0" font-size="3.2" font-weight="bold" fill="#0f172a">8°C Biber</text>',
-        '    <text x="0" y="3.7" font-size="2.0" fill="#64748b">4× Tatami · Stagger 3.7 · Jitter</text>',
+        '    <text x="0" y="3.7" font-size="2.0" fill="#64748b">Guided + Tatami · Stagger 3.7</text>',
         '    <line x1="0" y1="5.8" x2="38" y2="5.8" stroke="#cbd5e1" stroke-width="0.3" />',
         "",
         f'    <rect x="0" y="8.5" width="3.6" height="2.6" rx="0.4" fill="{base_c}" stroke="#0f172a" stroke-width="0.2" />',
@@ -759,8 +790,8 @@ def build_zonierung_svg(badge: dict, zones: dict) -> str:
         f'    <text x="5" y="12.2" font-size="1.75" fill="#64748b">Unbestickte Basis · {base_c}</text>',
         "",
         f'    <rect x="0" y="15.5" width="3.6" height="2.6" rx="0.4" fill="{c_body}" stroke="#082f49" stroke-width="0.2" />',
-        '    <text x="5" y="16.9" font-size="2.0" font-weight="bold" fill="#0f172a">02 Körper (4 Segmente)</text>',
-        '    <text x="5" y="19.2" font-size="1.65" fill="#64748b">-55° / -25° / 15° / 8° · Stagger 3.7</text>',
+        '    <text x="5" y="16.9" font-size="2.0" font-weight="bold" fill="#0f172a">02 Körper (Guided + Tatami)</text>',
+        '    <text x="5" y="19.2" font-size="1.65" fill="#64748b">Kurve (orange) · Kopf 15° · Pfote 8°</text>',
         "",
         f'    <rect x="0" y="22.5" width="3.6" height="2.6" rx="0.4" fill="{c_tail}" stroke="#164e63" stroke-width="0.2" />',
         '    <text x="5" y="23.9" font-size="2.0" font-weight="bold" fill="#0f172a">03 Kelle (Rand + Gitter)</text>',
