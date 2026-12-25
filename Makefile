@@ -1,12 +1,13 @@
 .PHONY: all svgs render photoreal photoreal-gif density site validate clean
 
 RENDER_MODE ?= native
-BADGES ?= 08-biber
+BADGES ?=
 
 all: render photoreal photoreal-gif density site validate
 
 svgs:
-	python3 scripts/generate_badge_svgs.py
+	python3 scripts/generate_biber_svg.py
+	python3 scripts/generate_refined_badges.py
 
 render:
 	xvfb-run -a python3 scripts/render_badges.py --mode $(RENDER_MODE) --badges "$(BADGES)"
