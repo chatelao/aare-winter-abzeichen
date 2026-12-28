@@ -33,8 +33,9 @@ def render_photoreal_section(
     version: str = "",
     orbit_gif: str = "",
     density_info: dict | None = None,
+    overlap_info: dict | None = None,
 ) -> str:
-    if not photoreal_views and not orbit_gif and not density_info:
+    if not photoreal_views and not orbit_gif and not density_info and not overlap_info:
         return ""
 
     version_tag = f" v{version}" if version else ""
@@ -80,6 +81,30 @@ def render_photoreal_section(
           </figure>"""
         )
 
+    if overlap_info and overlap_info.get("file"):
+        ov_rel = html.escape(overlap_info["file"])
+        max_l = overlap_info.get("max_layers", 0)
+        mean_l = overlap_info.get("mean_layers", 0.0)
+        pct_map = overlap_info.get("pct_by_layer", {})
+        p12 = round(float(pct_map.get("1", 0.0)) + float(pct_map.get("2", 0.0)), 1)
+        p3 = pct_map.get("3", 0.0)
+        ge4 = overlap_info.get("ge_4_pct", 0.0)
+        analysis_items.append(
+            f"""
+          <figure class="analysis-card">
+            <a class="analysis-img-link" href="{ov_rel}" target="_blank" rel="noopener" title="Stichlagen-Überlappung in voller Auflösung öffnen">
+              <img src="{ov_rel}" alt="{html.escape(badge['title'])} – Stichlagen-Überlappung" loading="lazy">
+            </a>
+            <figcaption class="analysis-caption">
+              <div class="analysis-caption-head">
+                <strong>Stichlagen-Überlappung</strong>
+                <a class="btn btn-sm" href="{ov_rel}" download>Lagen (.png)</a>
+              </div>
+              <span class="muted">Max <strong>{max_l} Lagen</strong> · Ø <strong>{mean_l:.2f}</strong> · 1–2 Lagen: <strong>{p12}%</strong> · 3 Lagen: <strong>{p3}%</strong> · ≥4 Lagen: <strong>{ge4}%</strong></span>
+            </figcaption>
+          </figure>"""
+        )
+
     analysis_html = (
         f'<div class="analysis-grid">{"".join(analysis_items)}</div>'
         if analysis_items
@@ -113,7 +138,7 @@ def render_photoreal_section(
         <div class="photoreal-head">
           <div>
             <h3>Fotorealistisches 3D-Rendering &amp; Qualitätsprüfung</h3>
-            <p class="muted photoreal-sub">Direkt aus der <code>.dst</code>-Stickdatei berechnet: 360°-Lichtorbit, Stichdichte-Heatmap (<code>pyembroidery + SciPy cKDTree</code>) und 4 statische Lichtrichtungen.</p>
+            <p class="muted photoreal-sub">Direkt aus der <code>.dst</code>-Stickdatei berechnet: 360°-Lichtorbit, Stichdichte-Heatmap (<code>pyembroidery + SciPy cKDTree</code>), Stichlagen-Überlappung und 4 statische Lichtrichtungen.</p>
           </div>
           <a class="engine-pill badge-photoreal" href="https://github.com/{html.escape(engine)}" target="_blank" rel="noopener">{html.escape(engine)}{html.escape(version_tag)}</a>
         </div>
@@ -133,6 +158,7 @@ def render_badge_card(
     photoreal_version: str = "",
     orbit_gif: str = "",
     density_info: dict | None = None,
+    overlap_info: dict | None = None,
 ) -> str:
     slug = badge["slug"]
     engine = prov.get("engine", "svg_raster_preview")
@@ -168,6 +194,7 @@ def render_badge_card(
         version=photoreal_version,
         orbit_gif=orbit_gif,
         density_info=density_info,
+        overlap_info=overlap_info,
     )
 
     return f"""
@@ -301,6 +328,12 @@ def main() -> int:
         if density_manifest_path.is_file()
         else {"badges": {}}
     )
+    overlap_manifest_path = BUILD_DIR / "overlap_manifest.json"
+    overlap_manifest = (
+        json.loads(overlap_manifest_path.read_text(encoding="utf-8"))
+        if overlap_manifest_path.is_file()
+        else {"badges": {}}
+    )
 
     cards_html = []
     nav_links = []
@@ -337,6 +370,11 @@ def main() -> int:
             if not copy_asset(BUILD_DIR / density_info["file"], out_dir / density_info["file"]):
                 density_info = None
 
+        overlap_info = overlap_manifest.get("badges", {}).get(slug)
+        if overlap_info and overlap_info.get("file"):
+            if not copy_asset(BUILD_DIR / overlap_info["file"], out_dir / overlap_info["file"]):
+                overlap_info = None
+
         prov = manifest.get("badges", {}).get(slug, {})
         if prov.get("engine") == "native_inkstitch":
             native_count += 1
@@ -356,12 +394,14 @@ def main() -> int:
                 photoreal_version=photoreal_version,
                 orbit_gif=orbit_rel if has_orbit_gif else "",
                 density_info=density_info,
+                overlap_info=overlap_info,
             )
         )
 
     copy_asset(manifest_path, out_dir / "render_manifest.json")
     has_photoreal_manifest = copy_asset(photoreal_manifest_path, out_dir / "photoreal_manifest.json")
     has_density_manifest = copy_asset(density_manifest_path, out_dir / "density_manifest.json")
+    has_overlap_manifest = copy_asset(overlap_manifest_path, out_dir / "overlap_manifest.json")
     copy_asset(ROOT / "Abzeichen.md", out_dir / "Abzeichen.md")
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
@@ -373,6 +413,7 @@ def main() -> int:
     photoreal_footer = (
         (' · <a href="photoreal_manifest.json">photoreal_manifest.json</a>' if has_photoreal_manifest else "")
         + (' · <a href="density_manifest.json">density_manifest.json</a>' if has_density_manifest else "")
+        + (' · <a href="overlap_manifest.json">overlap_manifest.json</a>' if has_overlap_manifest else "")
     )
 
     built_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -685,7 +726,7 @@ def main() -> int:
     }}
     .analysis-grid {{
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 0.95rem;
       margin-bottom: 1rem;
     }}

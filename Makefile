@@ -1,9 +1,9 @@
-.PHONY: all svgs render photoreal photoreal-gif density site validate clean
+.PHONY: all svgs render photoreal photoreal-gif density overlap site validate clean
 
 RENDER_MODE ?= native
 BADGES ?=
 
-all: render photoreal photoreal-gif density site validate
+all: render photoreal photoreal-gif density overlap site validate
 
 svgs:
 	python3 scripts/generate_biber_svg.py
@@ -20,6 +20,9 @@ photoreal-gif:
 
 density:
 	python3 scripts/render_density_heatmap.py --badges "$(BADGES)" --width 1100
+
+overlap:
+	python3 scripts/render_layer_overlap.py --badges "$(BADGES)" --width 1100
 
 site:
 	python3 scripts/build_site.py --output _site --badges "$(BADGES)"
