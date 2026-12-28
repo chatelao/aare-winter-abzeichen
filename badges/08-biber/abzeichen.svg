@@ -27,105 +27,7 @@
   <!-- Zone 01a: Kellen-Rautengitter (+58° / -18°, Trim nur am letzten Steg; Übergänge verschwinden unter tail_rim) -->
   <g id="layer_03_biberschwanz_gitter" inkscape:groupmode="layer" inkscape:label="01a Kelle Rautengitter (Bean-Stitch)">
     <path id="08-biber_03_lat_1"
-          d="M 54.40,29.51 L 57.52,34.51"
-          style="fill:none;stroke:#36A9D2;stroke-width:0.45;stroke-linecap:round"
-          inkstitch:stroke_method="running_stitch"
-          inkstitch:running_stitch_length_mm="1.4"
-          inkstitch:bean_stitch_repeats="1"
-          />
-    <path id="08-biber_03_lat_2"
-          d="M 51.91,29.96 L 56.81,37.80"
-          style="fill:none;stroke:#36A9D2;stroke-width:0.45;stroke-linecap:round"
-          inkstitch:stroke_method="running_stitch"
-          inkstitch:running_stitch_length_mm="1.4"
-          inkstitch:bean_stitch_repeats="1"
-          />
-    <path id="08-biber_03_lat_3"
-          d="M 50.06,31.43 L 55.60,40.29"
-          style="fill:none;stroke:#36A9D2;stroke-width:0.45;stroke-linecap:round"
-          inkstitch:stroke_method="running_stitch"
-          inkstitch:running_stitch_length_mm="1.4"
-          inkstitch:bean_stitch_repeats="1"
-          />
-    <path id="08-biber_03_lat_4"
-          d="M 48.85,33.93 L 54.17,42.44"
-          style="fill:none;stroke:#36A9D2;stroke-width:0.45;stroke-linecap:round"
-          inkstitch:stroke_method="running_stitch"
-          inkstitch:running_stitch_length_mm="1.4"
-          inkstitch:bean_stitch_repeats="1"
-          />
-    <path id="08-biber_03_lat_5"
-          d="M 48.28,37.44 L 52.53,44.26"
-          style="fill:none;stroke:#36A9D2;stroke-width:0.45;stroke-linecap:round"
-          inkstitch:stroke_method="running_stitch"
-          inkstitch:running_stitch_length_mm="1.4"
-          inkstitch:bean_stitch_repeats="1"
-          />
-    <path id="08-biber_03_lat_6"
-          d="M 47.84,41.19 L 50.68,45.73"
-          style="fill:none;stroke:#36A9D2;stroke-width:0.45;stroke-linecap:round"
-          inkstitch:stroke_method="running_stitch"
-          inkstitch:running_stitch_length_mm="1.4"
-          inkstitch:bean_stitch_repeats="1"
-          />
-    <path id="08-biber_03_lat_7"
-          d="M 46.70,43.80 L 48.76,47.09"
-          style="fill:none;stroke:#36A9D2;stroke-width:0.45;stroke-linecap:round"
-          inkstitch:stroke_method="running_stitch"
-          inkstitch:running_stitch_length_mm="1.4"
-          inkstitch:bean_stitch_repeats="1"
-          />
-    <path id="08-biber_03_lat_8"
-          d="M 45.35,46.06 L 46.48,47.88"
-          style="fill:none;stroke:#36A9D2;stroke-width:0.45;stroke-linecap:round"
-          inkstitch:stroke_method="running_stitch"
-          inkstitch:running_stitch_length_mm="1.4"
-          inkstitch:bean_stitch_repeats="1"
-          />
-    <path id="08-biber_03_lat_9"
-          d="M 49.92,31.56 L 55.27,29.83"
-          style="fill:none;stroke:#36A9D2;stroke-width:0.45;stroke-linecap:round"
-          inkstitch:stroke_method="running_stitch"
-          inkstitch:running_stitch_length_mm="1.4"
-          inkstitch:bean_stitch_repeats="1"
-          />
-    <path id="08-biber_03_lat_10"
-          d="M 48.86,34.38 L 57.01,31.73"
-          style="fill:none;stroke:#36A9D2;stroke-width:0.45;stroke-linecap:round"
-          inkstitch:stroke_method="running_stitch"
-          inkstitch:running_stitch_length_mm="1.4"
-          inkstitch:bean_stitch_repeats="1"
-          />
-    <path id="08-biber_03_lat_11"
-          d="M 48.32,37.03 L 57.48,34.05"
-          style="fill:none;stroke:#36A9D2;stroke-width:0.45;stroke-linecap:round"
-          inkstitch:stroke_method="running_stitch"
-          inkstitch:running_stitch_length_mm="1.4"
-          inkstitch:bean_stitch_repeats="1"
-          />
-    <path id="08-biber_03_lat_12"
-          d="M 48.15,39.55 L 57.06,36.65"
-          style="fill:none;stroke:#36A9D2;stroke-width:0.45;stroke-linecap:round"
-          inkstitch:stroke_method="running_stitch"
-          inkstitch:running_stitch_length_mm="1.4"
-          inkstitch:bean_stitch_repeats="1"
-          />
-    <path id="08-biber_03_lat_13"
-          d="M 47.60,42.20 L 56.01,39.47"
-          style="fill:none;stroke:#36A9D2;stroke-width:0.45;stroke-linecap:round"
-          inkstitch:stroke_method="running_stitch"
-          inkstitch:running_stitch_length_mm="1.4"
-          inkstitch:bean_stitch_repeats="1"
-          />
-    <path id="08-biber_03_lat_14"
-          d="M 45.53,45.34 L 54.06,42.57"
-          style="fill:none;stroke:#36A9D2;stroke-width:0.45;stroke-linecap:round"
-          inkstitch:stroke_method="running_stitch"
-          inkstitch:running_stitch_length_mm="1.4"
-          inkstitch:bean_stitch_repeats="1"
-          />
-    <path id="08-biber_03_lat_15"
-          d="M 45.36,47.87 L 50.33,46.26"
+          d="M 54.19,29.17 L 57.74,34.85 L 57.77,34.71 L 57.79,34.19 L 57.78,33.97 L 57.74,33.96 L 48.06,37.11 L 48.06,37.64 L 48.06,37.10 L 52.67,44.48 L 52.77,44.45 L 52.07,45.12 L 51.09,45.96 L 50.89,46.07 L 47.63,40.85 L 47.67,40.52 L 47.80,39.71 L 47.77,39.67 L 57.45,36.53 L 57.45,36.65 L 57.29,37.23 L 57.21,37.49 L 56.98,38.12 L 57.02,38.14 L 51.70,29.62 L 51.80,29.63 L 51.39,29.86 L 51.00,30.13 L 50.63,30.45 L 50.26,30.82 L 49.90,31.24 L 49.92,31.21 L 55.81,40.63 L 55.95,40.25 L 56.35,39.50 L 56.52,39.30 L 47.22,42.32 L 47.09,42.56 L 46.87,43.01 L 46.63,43.40 L 46.56,43.57 L 48.90,47.32 L 48.87,47.37 L 47.96,47.76 L 47.37,47.99 L 46.82,48.16 L 46.70,48.22 L 45.13,45.72 L 45.16,45.52 L 45.27,45.43 L 54.57,42.41 L 54.58,42.39 L 54.31,42.67 L 48.64,33.59 L 48.74,33.51 L 48.52,34.32 L 48.35,34.54 L 57.27,31.65 L 57.26,31.51 L 57.21,31.39 L 57.07,31.16 L 56.99,31.05 L 56.75,30.77 L 56.46,30.47 L 56.10,30.13 L 55.93,29.98 L 55.56,29.72 L 55.65,29.70 L 49.41,31.73 L 49.57,31.72 L 49.27,32.25 L 48.99,32.85 L 48.74,33.51 L 48.52,34.32 L 48.34,35.28 L 48.18,36.39 L 48.06,37.64 L 47.93,38.75 L 47.80,39.71 L 47.67,40.52 L 47.46,41.48 L 47.29,42.05 L 47.09,42.56 L 46.87,43.01 L 46.63,43.40 L 46.39,43.73 L 46.14,44.00 L 45.89,44.21 L 45.78,44.25 L 45.56,44.55 L 45.35,44.98 L 45.16,45.52 L 44.99,46.19 L 44.87,46.93 L 44.86,47.36 L 44.88,47.55 L 44.98,47.79 L 44.99,47.90 L 45.11,47.95 L 50.97,46.05"
           style="fill:none;stroke:#36A9D2;stroke-width:0.45;stroke-linecap:round"
           inkstitch:stroke_method="running_stitch"
           inkstitch:running_stitch_length_mm="1.4"
@@ -193,7 +95,7 @@
           inkstitch:fill_underlay_angle="105"
           inkstitch:fill_underlay_row_spacing_mm="1.15"
           inkstitch:fill_underlay_inset_mm="0.45"
-          />
+          inkstitch:trim_after="True" />
     <!-- Segment: Pfote &amp; Bauch (8°) -->
     <path id="08-biber_01_pfote_1"
           d="M 29.77,50.66 L 29.82,50.71 L 29.91,50.74 L 30.02,50.75 L 30.17,50.74 L 30.35,50.70 L 30.55,50.61 L 30.77,50.45 L 31.02,50.22 L 31.29,49.94 L 31.53,49.72 L 31.75,49.57 L 31.95,49.48 L 32.13,49.47 L 32.28,49.48 L 32.40,49.54 L 32.48,49.63 L 32.53,49.75 L 32.54,49.85 L 32.51,49.93 L 32.43,49.99 L 32.30,50.03 L 32.16,50.10 L 32.00,50.22 L 31.82,50.37 L 31.62,50.57 L 31.48,50.74 L 31.39,50.88 L 31.36,51.00 L 31.37,51.09 L 31.47,51.12 L 31.64,51.09 L 31.88,51.01 L 32.20,50.86 L 32.46,50.77 L 32.64,50.71 L 32.77,50.70 L 32.82,50.74 L 32.87,50.75 L 32.93,50.73 L 32.98,50.69 L 33.03,50.61 L 33.08,50.57 L 33.13,50.55 L 33.17,50.56 L 33.20,50.60 L 33.25,50.61 L 33.31,50.59 L 33.39,50.54 L 33.48,50.47 L 33.58,50.43 L 33.70,50.42 L 33.83,50.45 L 33.97,50.50 L 34.13,50.53 L 34.31,50.53 L 34.50,50.50 L 34.72,50.45 L 34.91,50.41 L 35.09,50.41 L 35.25,50.42 L 35.39,50.45 L 35.52,50.47 L 35.63,50.46 L 35.71,50.43 L 35.79,50.37 L 35.84,50.26 L 35.88,50.08 L 35.89,49.84 L 35.89,49.54 L 35.81,49.29 L 35.65,49.09 L 35.41,48.95 L 35.09,48.86 L 34.69,48.80 L 34.21,48.76 L 33.65,48.75 L 33.01,48.77 L 32.43,48.83 L 31.91,48.94 L 31.46,49.09 L 31.06,49.29 L 30.72,49.50 L 30.43,49.72 L 30.18,49.96 L 29.98,50.20 L 29.85,50.41 L 29.78,50.56 Z"
@@ -286,7 +188,6 @@
           inkstitch:fill_method="auto_fill"
           inkstitch:angle="90"
           inkstitch:row_spacing_mm="0.28"
-          inkstitch:pull_compensation_mm="0.0"
           inkstitch:fill_underlay="False"
           />
     <path id="08-biber_02_tooth_2"
@@ -295,7 +196,6 @@
           inkstitch:fill_method="auto_fill"
           inkstitch:angle="90"
           inkstitch:row_spacing_mm="0.28"
-          inkstitch:pull_compensation_mm="0.0"
           inkstitch:fill_underlay="False"
           inkstitch:trim_after="True" />
   </g>
@@ -308,7 +208,6 @@
           inkstitch:fill_method="auto_fill"
           inkstitch:angle="82"
           inkstitch:row_spacing_mm="0.28"
-          inkstitch:pull_compensation_mm="0.0"
           inkstitch:fill_underlay="False"
           />
     <path id="08-biber_04_cuff_2"
@@ -317,7 +216,6 @@
           inkstitch:fill_method="auto_fill"
           inkstitch:angle="82"
           inkstitch:row_spacing_mm="0.28"
-          inkstitch:pull_compensation_mm="0.0"
           inkstitch:fill_underlay="False"
           />
     <path id="08-biber_04_cuff_3"
@@ -326,7 +224,6 @@
           inkstitch:fill_method="auto_fill"
           inkstitch:angle="82"
           inkstitch:row_spacing_mm="0.28"
-          inkstitch:pull_compensation_mm="0.0"
           inkstitch:fill_underlay="False"
           />
     <path id="08-biber_04_cuff_4"
@@ -335,7 +232,6 @@
           inkstitch:fill_method="auto_fill"
           inkstitch:angle="82"
           inkstitch:row_spacing_mm="0.28"
-          inkstitch:pull_compensation_mm="0.0"
           inkstitch:fill_underlay="False"
           />
     <path id="08-biber_04_cuff_5"
@@ -344,7 +240,6 @@
           inkstitch:fill_method="auto_fill"
           inkstitch:angle="82"
           inkstitch:row_spacing_mm="0.28"
-          inkstitch:pull_compensation_mm="0.0"
           inkstitch:fill_underlay="False"
           />
     <path id="08-biber_04_cuff_6"
@@ -353,7 +248,6 @@
           inkstitch:fill_method="auto_fill"
           inkstitch:angle="82"
           inkstitch:row_spacing_mm="0.28"
-          inkstitch:pull_compensation_mm="0.0"
           inkstitch:fill_underlay="False"
           />
     <path id="08-biber_04_cuff_7"
@@ -362,7 +256,6 @@
           inkstitch:fill_method="auto_fill"
           inkstitch:angle="82"
           inkstitch:row_spacing_mm="0.28"
-          inkstitch:pull_compensation_mm="0.0"
           inkstitch:fill_underlay="False"
           inkstitch:trim_after="True" />
     <path id="08-biber_04_dome_1"
@@ -382,7 +275,7 @@
           inkstitch:zigzag_spacing_mm="0.38"
           inkstitch:pull_compensation_mm="0.04"
           inkstitch:short_stitch_distance_mm="0.45"
-          inkstitch:short_stitch_inset="0.50"
+          inkstitch:short_stitch_inset="20"
           inkstitch:center_walk_underlay="False"
           inkstitch:trim_after="True" />
   </g>
@@ -390,7 +283,7 @@
   <!-- Zone 05: Temperatur «8°C» (8 & C als 2-Rail-Satin ohne Center-Walk, ° als 3-fach Bean-Stitch-Kreis) -->
   <g id="layer_05_temperatur" inkscape:groupmode="layer" inkscape:label="05 Temperatur 8°C (Satin + Bean)">
     <path id="08-biber_05_8_top"
-          d="M 33.57,14.30 L 33.51,14.70 L 33.35,15.08 L 33.08,15.40 L 32.73,15.64 L 32.33,15.80 L 31.90,15.85 L 31.47,15.80 L 31.06,15.64 L 30.72,15.40 L 30.45,15.08 L 30.29,14.70 L 30.23,14.30 L 30.29,13.90 L 30.45,13.53 L 30.72,13.20 L 31.06,12.96 L 31.47,12.80 L 31.90,12.75 L 32.33,12.80 L 32.73,12.96 L 33.08,13.20 L 33.35,13.53 L 33.51,13.90 Z M 32.67,14.30 L 32.64,14.47 L 32.57,14.62 L 32.44,14.76 L 32.28,14.86 L 32.10,14.93 L 31.90,14.95 L 31.70,14.93 L 31.51,14.86 L 31.36,14.76 L 31.23,14.62 L 31.16,14.47 L 31.13,14.30 L 31.16,14.13 L 31.23,13.98 L 31.36,13.84 L 31.51,13.74 L 31.70,13.67 L 31.90,13.65 L 32.10,13.67 L 32.28,13.74 L 32.44,13.84 L 32.57,13.97 L 32.64,14.13 Z M 33.92,14.30 L 32.32,14.30 M 31.90,16.20 L 31.90,14.60 M 29.88,14.30 L 31.48,14.30 M 31.90,12.40 L 31.90,14.00"
+          d="M 33.56,14.10 L 33.50,14.49 L 33.34,14.85 L 33.07,15.16 L 32.73,15.40 L 32.33,15.55 L 31.90,15.60 L 31.47,15.55 L 31.07,15.40 L 30.73,15.16 L 30.46,14.85 L 30.30,14.49 L 30.24,14.10 L 30.30,13.71 L 30.46,13.35 L 30.73,13.04 L 31.07,12.80 L 31.47,12.65 L 31.90,12.60 L 32.33,12.65 L 32.73,12.80 L 33.07,13.04 L 33.34,13.35 L 33.50,13.71 Z M 32.68,14.10 L 32.65,14.26 L 32.58,14.41 L 32.45,14.54 L 32.29,14.64 L 32.10,14.70 L 31.90,14.72 L 31.70,14.70 L 31.51,14.64 L 31.35,14.54 L 31.22,14.41 L 31.15,14.26 L 31.12,14.10 L 31.15,13.94 L 31.22,13.79 L 31.35,13.66 L 31.51,13.56 L 31.70,13.50 L 31.90,13.48 L 32.10,13.50 L 32.29,13.56 L 32.45,13.66 L 32.58,13.79 L 32.65,13.94 Z M 33.91,14.10 L 32.33,14.10 M 31.90,15.95 L 31.90,14.37 M 29.89,14.10 L 31.47,14.10 M 31.90,12.25 L 31.90,13.83"
           style="fill:none;stroke:#36A9D2;stroke-width:0.25"
           inkstitch:satin_column="True"
           inkstitch:zigzag_spacing_mm="0.40"
@@ -398,7 +291,7 @@
           inkstitch:center_walk_underlay="False"
           />
     <path id="08-biber_05_8_bot"
-          d="M 33.76,16.90 L 33.70,17.35 L 33.51,17.77 L 33.22,18.13 L 32.83,18.41 L 32.38,18.58 L 31.90,18.64 L 31.42,18.58 L 30.97,18.41 L 30.58,18.13 L 30.29,17.77 L 30.10,17.35 L 30.04,16.90 L 30.10,16.45 L 30.29,16.03 L 30.58,15.67 L 30.97,15.39 L 31.42,15.22 L 31.90,15.16 L 32.38,15.22 L 32.83,15.39 L 33.22,15.67 L 33.51,16.03 L 33.70,16.45 Z M 32.84,16.90 L 32.81,17.11 L 32.71,17.31 L 32.56,17.48 L 32.37,17.61 L 32.14,17.69 L 31.90,17.72 L 31.66,17.69 L 31.43,17.61 L 31.24,17.48 L 31.09,17.31 L 30.99,17.11 L 30.96,16.90 L 30.99,16.69 L 31.09,16.49 L 31.24,16.32 L 31.43,16.19 L 31.66,16.11 L 31.90,16.08 L 32.14,16.11 L 32.37,16.19 L 32.56,16.32 L 32.71,16.49 L 32.81,16.69 Z M 34.11,16.90 L 32.49,16.90 M 31.90,18.99 L 31.90,17.37 M 29.69,16.90 L 31.31,16.90 M 31.90,14.81 L 31.90,16.43"
+          d="M 33.75,17.08 L 33.69,17.52 L 33.50,17.92 L 33.21,18.28 L 32.82,18.54 L 32.38,18.71 L 31.90,18.77 L 31.42,18.71 L 30.97,18.54 L 30.59,18.28 L 30.30,17.92 L 30.11,17.52 L 30.05,17.08 L 30.11,16.64 L 30.30,16.23 L 30.59,15.88 L 30.97,15.62 L 31.42,15.45 L 31.90,15.39 L 32.38,15.45 L 32.82,15.62 L 33.21,15.88 L 33.50,16.23 L 33.69,16.64 Z M 32.85,17.08 L 32.82,17.28 L 32.72,17.47 L 32.57,17.64 L 32.38,17.76 L 32.15,17.84 L 31.90,17.87 L 31.65,17.84 L 31.42,17.76 L 31.23,17.64 L 31.08,17.47 L 30.98,17.28 L 30.95,17.08 L 30.98,16.88 L 31.08,16.68 L 31.23,16.52 L 31.42,16.40 L 31.65,16.32 L 31.90,16.29 L 32.15,16.32 L 32.38,16.40 L 32.57,16.52 L 32.72,16.68 L 32.82,16.88 Z M 34.10,17.08 L 32.50,17.08 M 31.90,19.12 L 31.90,17.52 M 29.70,17.08 L 31.30,17.08 M 31.90,15.04 L 31.90,16.64"
           style="fill:none;stroke:#36A9D2;stroke-width:0.25"
           inkstitch:satin_column="True"
           inkstitch:zigzag_spacing_mm="0.40"
@@ -409,7 +302,7 @@
           d="M 36.60,13.95 L 36.56,14.20 L 36.45,14.42 L 36.27,14.60 L 36.05,14.71 L 35.80,14.75 L 35.55,14.71 L 35.33,14.60 L 35.15,14.42 L 35.04,14.20 L 35.00,13.95 L 35.04,13.70 L 35.15,13.48 L 35.33,13.30 L 35.55,13.19 L 35.80,13.15 L 36.05,13.19 L 36.27,13.30 L 36.45,13.48 L 36.56,13.70 Z"
           style="fill:none;stroke:#36A9D2;stroke-width:0.45;stroke-linecap:round"
           inkstitch:stroke_method="running_stitch"
-          inkstitch:running_stitch_length_mm="0.8"
+          inkstitch:running_stitch_length_mm="1.0"
           inkstitch:bean_stitch_repeats="1"
           inkstitch:trim_after="True" />
     <path id="08-biber_05_C"

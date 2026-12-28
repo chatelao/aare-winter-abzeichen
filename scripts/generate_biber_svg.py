@@ -199,8 +199,8 @@ def build_radial_pompom_satin_d(
 
 def build_temp_8c_satin_columns() -> list[tuple[str, str, str]]:
     """Mathematically crisp 2-rail satin columns for '8' & 'C', plus Bean-Stitch circle for '°'."""
-    eight_top = arc_satin_column_d(cx=31.9, cy=14.3, rx=1.22, ry=1.10, half_w=0.45, start_deg=0, end_deg=360, steps=24, closed=True)
-    eight_bot = arc_satin_column_d(cx=31.9, cy=16.9, rx=1.40, ry=1.28, half_w=0.46, start_deg=0, end_deg=360, steps=24, closed=True)
+    eight_top = arc_satin_column_d(cx=31.9, cy=14.10, rx=1.22, ry=1.06, half_w=0.44, start_deg=0, end_deg=360, steps=24, closed=True)
+    eight_bot = arc_satin_column_d(cx=31.9, cy=17.08, rx=1.40, ry=1.24, half_w=0.45, start_deg=0, end_deg=360, steps=24, closed=True)
     deg_pts = [
         (35.8 + 0.80 * math.cos(2.0 * math.pi * i / 20), 13.95 + 0.80 * math.sin(2.0 * math.pi * i / 20))
         for i in range(20)
@@ -261,14 +261,20 @@ def build_tail_satin_rim_and_lattice(tail_mask: np.ndarray, to_mm, to_px) -> tup
 
     rim_satin_d = " ".join([pts_to_closed_d(outer_pts), pts_to_closed_d(inner_pts)] + rungs)
 
-    # Generate two crisp families of parallel diagonal lattice lines clipped cleanly inside inner_filled
+    # Compute closed rim midline for hidden travel routing beneath the later-stitched tail_rim satin
+    rim_mid_pts: list[tuple[float, float]] = []
+    for op in outer_pts:
+        ip = min(inner_pts, key=lambda q: (q[0] - op[0]) ** 2 + (q[1] - op[1]) ** 2)
+        rim_mid_pts.append((0.5 * (op[0] + ip[0]), 0.5 * (op[1] + ip[1])))
+
+    # Generate two crisp families of parallel diagonal lattice lines embedded ~0.48 mm inside tail_rim
     # Measured from original.png via HoughLinesP: +58° and -18°
-    lattice_clip = (dist > max(3, inset_px - 3)).astype(np.uint8)
+    lattice_clip = (dist > max(4, int(round(inset_px * 0.48)))).astype(np.uint8)
     ys, xs = np.where(filled > 0)
     cx_mm, cy_mm = to_mm(float(xs.mean()), float(ys.mean()))
     half_span = 16.0
 
-    lattice_paths: list[str] = []
+    lattice_segs: list[tuple[tuple[float, float], tuple[float, float]]] = []
     for angle_deg, spacing_mm in [(58.0, 2.35), (-18.0, 2.35)]:
         ang = math.radians(angle_deg)
         tx, ty = math.cos(ang), math.sin(ang)    # along line
@@ -276,7 +282,6 @@ def build_tail_satin_rim_and_lattice(tail_mask: np.ndarray, to_mm, to_px) -> tup
         for k_off in range(-9, 10):
             off = k_off * spacing_mm
             ox, oy = cx_mm + off * nx, cy_mm + off * ny
-            # Sample densely along line in mm and keep contiguous inside segments
             in_seg: list[tuple[float, float]] = []
             ts = np.linspace(-half_span, half_span, 240)
             for t in ts:
@@ -289,12 +294,62 @@ def build_tail_satin_rim_and_lattice(tail_mask: np.ndarray, to_mm, to_px) -> tup
                     if len(in_seg) >= 6:
                         p0, p1 = in_seg[0], in_seg[-1]
                         if math.hypot(p1[0] - p0[0], p1[1] - p0[1]) >= 1.2:
-                            lattice_paths.append(f"M {p0[0]:.2f},{p0[1]:.2f} L {p1[0]:.2f},{p1[1]:.2f}")
+                            lattice_segs.append((p0, p1))
                     in_seg = []
             if len(in_seg) >= 6:
                 p0, p1 = in_seg[0], in_seg[-1]
                 if math.hypot(p1[0] - p0[0], p1[1] - p0[1]) >= 1.2:
-                    lattice_paths.append(f"M {p0[0]:.2f},{p0[1]:.2f} L {p1[0]:.2f},{p1[1]:.2f}")
+                    lattice_segs.append((p0, p1))
+
+    # Chain all lattice bars into ONE continuous serpentine path with travel stitches hidden on rim_mid_pts
+    def nearest_mid_idx(pt: tuple[float, float]) -> int:
+        return min(range(len(rim_mid_pts)), key=lambda i: (rim_mid_pts[i][0] - pt[0]) ** 2 + (rim_mid_pts[i][1] - pt[1]) ** 2)
+
+    def rim_arc_pts(i0: int, i1: int) -> list[tuple[float, float]]:
+        n = len(rim_mid_pts)
+        fwd = (i1 - i0) % n
+        bwd = (i0 - i1) % n
+        if fwd <= bwd:
+            return [rim_mid_pts[(i0 + k) % n] for k in range(fwd + 1)]
+        return [rim_mid_pts[(i0 - k) % n] for k in range(bwd + 1)]
+
+    def rim_arc_len(i0: int, i1: int) -> float:
+        pts_arc = rim_arc_pts(i0, i1)
+        return sum(math.hypot(pts_arc[k + 1][0] - pts_arc[k][0], pts_arc[k + 1][1] - pts_arc[k][1]) for k in range(len(pts_arc) - 1))
+
+    lattice_paths: list[str] = []
+    if lattice_segs and rim_mid_pts:
+        remaining = list(lattice_segs)
+        cur_p0, cur_p1 = remaining.pop(0)
+        chain_pts: list[tuple[float, float]] = [cur_p0, cur_p1]
+        cur_end = cur_p1
+
+        while remaining:
+            i_cur = nearest_mid_idx(cur_end)
+            best_idx = 0
+            best_rev = False
+            best_cost = float("inf")
+            for idx_s, (s0, s1) in enumerate(remaining):
+                c0 = rim_arc_len(i_cur, nearest_mid_idx(s0))
+                c1 = rim_arc_len(i_cur, nearest_mid_idx(s1))
+                if c0 < best_cost:
+                    best_cost = c0
+                    best_idx = idx_s
+                    best_rev = False
+                if c1 < best_cost:
+                    best_cost = c1
+                    best_idx = idx_s
+                    best_rev = True
+            s0, s1 = remaining.pop(best_idx)
+            nxt_start, nxt_end = (s1, s0) if best_rev else (s0, s1)
+            i_nxt = nearest_mid_idx(nxt_start)
+            # Route strictly along the rim midline so every transition hides under tail_rim satin
+            chain_pts.extend(rim_arc_pts(i_cur, i_nxt))
+            chain_pts.append(nxt_start)
+            chain_pts.append(nxt_end)
+            cur_end = nxt_end
+
+        lattice_paths.append("M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in chain_pts))
 
     return rim_satin_d, lattice_paths, outer_pts
 
@@ -620,7 +675,7 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
         for idx, d in enumerate(seg["paths"], start=1):
             area_mm2 = areas_mm2[idx - 1]
             use_underlay = area_mm2 >= 5.0
-            is_last_in_zone = is_last_seg and (idx == n_paths)
+            is_last_in_zone = (is_last_seg or seg_id == "kopf") and (idx == n_paths)
             trim_suffix = '            inkstitch:trim_after="True" />' if is_last_in_zone else '            />'
             trim_suffix_flat = '          inkstitch:trim_after="True" />' if is_last_in_zone else '          />'
 
@@ -687,7 +742,6 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
             '          inkstitch:fill_method="auto_fill"',
             '          inkstitch:angle="90"',
             '          inkstitch:row_spacing_mm="0.28"',
-            '          inkstitch:pull_compensation_mm="0.0"',
             '          inkstitch:fill_underlay="False"',
             trim_attr,
         ]
@@ -709,7 +763,6 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
             '          inkstitch:fill_method="auto_fill"',
             '          inkstitch:angle="82"',
             '          inkstitch:row_spacing_mm="0.28"',
-            '          inkstitch:pull_compensation_mm="0.0"',
             '          inkstitch:fill_underlay="False"',
             trim_attr,
         ]
@@ -734,7 +787,7 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
         '          inkstitch:zigzag_spacing_mm="0.38"',
         '          inkstitch:pull_compensation_mm="0.04"',
         '          inkstitch:short_stitch_distance_mm="0.45"',
-        '          inkstitch:short_stitch_inset="0.50"',
+        '          inkstitch:short_stitch_inset="20"',
         '          inkstitch:center_walk_underlay="False"',
         '          inkstitch:trim_after="True" />',
         "  </g>",
@@ -753,7 +806,7 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
                 f'          d="{td}"',
                 f'          style="fill:none;stroke:{motif_c};stroke-width:0.45;stroke-linecap:round"',
                 '          inkstitch:stroke_method="running_stitch"',
-                '          inkstitch:running_stitch_length_mm="0.8"',
+                '          inkstitch:running_stitch_length_mm="1.0"',
                 '          inkstitch:bean_stitch_repeats="1"',
                 '          inkstitch:trim_after="True" />',
             ]
