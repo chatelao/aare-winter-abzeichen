@@ -246,20 +246,22 @@ def build_tail_satin_rim_and_lattice(tail_mask: np.ndarray, to_mm, to_px) -> tup
     outer_pts = contour_to_smooth_pts(max(c_out, key=cv2.contourArea), to_mm, eps_px=2.2, chaikin_iters=2)
     inner_pts = contour_to_smooth_pts(max(c_in, key=cv2.contourArea), to_mm, eps_px=2.0, chaikin_iters=2)
 
-    # Build 6 clean crossing rungs distributed evenly along the outer rail to nearest inner point
-    rungs: list[str] = []
-    n_out = len(outer_pts)
-    for r_idx in range(6):
-        op = outer_pts[(r_idx * n_out) // 6]
-        ip = min(inner_pts, key=lambda q: (q[0] - op[0]) ** 2 + (q[1] - op[1]) ** 2)
-        dx, dy = op[0] - ip[0], op[1] - ip[1]
-        L = math.hypot(dx, dy) or 1.0
-        # Slight overshoot on both sides so Ink/Stitch reliably detects every rung crossing
-        ox, oy = op[0] + 0.30 * dx / L, op[1] + 0.30 * dy / L
-        ix, iy = ip[0] - 0.30 * dx / L, ip[1] - 0.30 * dy / L
-        rungs.append(f"M {ox:.2f},{oy:.2f} L {ix:.2f},{iy:.2f}")
+    # Rotate outer_pts to start at the bottom-left tail root (buried under the beaver's rump)
+    start_idx = min(range(len(outer_pts)), key=lambda i: outer_pts[i][0] - outer_pts[i][1])
+    outer_rot = outer_pts[start_idx:] + outer_pts[:start_idx]
 
-    rim_satin_d = " ".join([pts_to_closed_d(outer_pts), pts_to_closed_d(inner_pts)] + rungs)
+    # Build 1-to-1 paired open rails (NO rungs needed — avoids Ink/Stitch v3.3.0 rung-pairing twist bug).
+    # For each outer point, map strictly to the closest point on the inner contour, then gently smooth.
+    inner_paired = [min(inner_pts, key=lambda q: (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2) for p in outer_rot]
+
+    def pts_to_open_d(pts: list[tuple[float, float]]) -> str:
+        return "M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in pts)
+
+    # Close geometrically back to the start point without SVG 'Z' so Ink/Stitch treats it as a clean open 2-rail column
+    rim_satin_d = " ".join([
+        pts_to_open_d(outer_rot + [outer_rot[0]]),
+        pts_to_open_d(inner_paired + [inner_paired[0]]),
+    ])
 
     # Compute closed rim midline for hidden travel routing beneath the later-stitched tail_rim satin
     rim_mid_pts: list[tuple[float, float]] = []
