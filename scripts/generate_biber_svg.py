@@ -787,23 +787,33 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
     lines.append("  </g>")
     lines.append("")
 
-    # Zone 03: 2 front teeth (0.28 mm, no underlay, trim only after last tooth)
-    lines += [
-        '  <!-- Zone 03: Nagezähne (90°, 0,28 mm ohne Underlay für scharfe Trennung) -->',
-        '  <g id="layer_02_nagezaehne" inkscape:groupmode="layer" inkscape:label="03 Nagezähne">',
+    # Zone 03: 2 crisp front incisors as paired-rail satin columns (horizontal satin stitches, clean gap & trims)
+    # Left tooth:  x ~ 16.25..17.15, y ~ 35.15..37.20 (slight outward tilt matching original.png)
+    # Right tooth: x ~ 17.65..18.55, y ~ 35.40..37.25 (clean 0.50 mm gap between teeth, clear of chin)
+    tooth_satins = [
+        (
+            "08-biber_02_tooth_1",
+            "M 16.18,35.15 L 16.46,37.20 M 17.08,35.10 L 17.34,37.15",
+        ),
+        (
+            "08-biber_02_tooth_2",
+            "M 17.64,35.40 L 17.78,37.25 M 18.52,35.38 L 18.64,37.22",
+        ),
     ]
-    n_teeth = len(zones["teeth"])
-    for idx, d in enumerate(zones["teeth"], start=1):
-        trim_attr = '          inkstitch:trim_after="True" />' if idx == n_teeth else '          />'
+    lines += [
+        '  <!-- Zone 03: Nagezähne als zwei klare 2-Rail-Satinsäulen (waagerechte Satinstiche, sauberer Mittelspalt) -->',
+        '  <g id="layer_02_nagezaehne" inkscape:groupmode="layer" inkscape:label="03 Nagezähne (2-Rail Satin)">',
+    ]
+    for tid, td in tooth_satins:
         lines += [
-            f'    <path id="08-biber_02_tooth_{idx}"',
-            f'          d="{d}"',
-            f'          style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
-            '          inkstitch:fill_method="auto_fill"',
-            '          inkstitch:angle="90"',
-            '          inkstitch:row_spacing_mm="0.28"',
-            '          inkstitch:fill_underlay="False"',
-            trim_attr,
+            f'    <path id="{tid}"',
+            f'          d="{td}"',
+            f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
+            '          inkstitch:satin_column="True"',
+            '          inkstitch:zigzag_spacing_mm="0.34"',
+            '          inkstitch:pull_compensation_mm="0.0"',
+            '          inkstitch:center_walk_underlay="False"',
+            '          inkstitch:trim_after="True" />',
         ]
     lines.append("  </g>")
     lines.append("")
