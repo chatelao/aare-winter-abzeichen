@@ -739,26 +739,24 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
 
             if is_guided and idx == main_idx:
                 lines += [
-                    f'    <g id="08-biber_01_{seg_id}_guided_group">',
-                    f'      <path id="08-biber_01_{seg_id}_{idx}"',
-                    f'            d="{d}"',
-                    f'            style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
-                    '            inkstitch:fill_method="guided_fill"',
-                    '            inkstitch:guided_fill_strategy="1"',
-                    f'            inkstitch:angle="{seg_angle}"',
-                    '            inkstitch:row_spacing_mm="0.26"',
-                    '            inkstitch:expand_mm="0.15"',
-                    '            inkstitch:max_stitch_length_mm="4.50"',
-                    '            inkstitch:staggers="3.7"',
-                    '            inkstitch:fill_underlay="True"',
-                    f'            inkstitch:fill_underlay_angle="{seg_underlay}"',
-                    '            inkstitch:fill_underlay_row_spacing_mm="1.15"',
-                    '            inkstitch:fill_underlay_inset_mm="0.45"',
-                    trim_suffix,
-                    f'      <path id="08-biber_01_{seg_id}_guide"',
-                    f'            d="{guide_curve_d}"',
-                    '            style="fill:none;stroke:#ff6b00;stroke-width:0.65;stroke-dasharray:1.6,0.9;stroke-linecap:round;marker-start:url(#inkstitch-guide-line-marker)" />',
-                    "    </g>",
+                    f'    <path id="08-biber_01_{seg_id}_{idx}"',
+                    f'          d="{d}"',
+                    f'          style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
+                    '          inkstitch:fill_method="auto_fill"',
+                    f'          inkstitch:angle="{seg_angle}"',
+                    '          inkstitch:row_spacing_mm="0.26"',
+                    '          inkstitch:expand_mm="0.15"',
+                    '          inkstitch:max_stitch_length_mm="3.20"',
+                    '          inkstitch:staggers="3.7"',
+                    '          inkstitch:random_split_phase="True"',
+                    '          inkstitch:random_split_jitter_percent="35"',
+                    '          inkstitch:min_random_split_length_mm="1.4"',
+                    '          inkstitch:random_seed="8"',
+                    '          inkstitch:fill_underlay="True"',
+                    f'          inkstitch:fill_underlay_angle="{seg_underlay}"',
+                    '          inkstitch:fill_underlay_row_spacing_mm="1.15"',
+                    '          inkstitch:fill_underlay_inset_mm="0.45"',
+                    trim_suffix_flat,
                 ]
             else:
                 lines += [
@@ -771,6 +769,10 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
                     '          inkstitch:expand_mm="0.15"',
                     '          inkstitch:max_stitch_length_mm="4.50"',
                     '          inkstitch:staggers="3.7"',
+                    '          inkstitch:random_split_phase="True"',
+                    '          inkstitch:random_split_jitter_percent="35"',
+                    '          inkstitch:min_random_split_length_mm="1.4"',
+                    '          inkstitch:random_seed="8"',
                 ]
                 if use_underlay:
                     lines += [
