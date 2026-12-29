@@ -728,11 +728,6 @@ def extract_badge_spec(badge: dict) -> dict:
             (21.8, 33.0), (28.5, 33.2), (34.5, 38.5), (34.5, 47.0),
             (22.5, 46.8),
         ])
-        r_tail = poly([
-            (15.0, 39.0), (23.5, 39.0), (25.5, 47.2), (42.5, 49.0),
-            (42.5, 57.5), (15.0, 57.5),
-        ])
-
         parts = partition_masks(
             m_clean,
             [
@@ -741,7 +736,6 @@ def extract_badge_spec(badge: dict) -> dict:
                 ("head", r_head),
                 ("front_legs", r_front_legs),
                 ("hind_leg", r_hind_leg),
-                ("tail", r_tail),
             ],
             overlap_px=2,
         )
@@ -752,23 +746,8 @@ def extract_badge_spec(badge: dict) -> dict:
         # Uniform organic fur texture across all zones (auto_fill + Stagger 3.7 + 35% random split jitter, 0.26 mm)
         body_segments = [
             {
-                "id": "schwanz",
-                "label": "Geschwungener Schwanz (Tatami 18°, Stagger 3.7)",
-                "angle": 18,
-                "underlay_angle": -72,
-                "row_spacing": 0.26,
-                "max_stitch_length": 3.20,
-                "expand_mm": 0.15,
-                "underlay": True,
-                "underlay_spacing": 1.15,
-                "underlay_inset": 0.45,
-                "z_color": "#0369a1",
-                "is_guided": False,
-                "paths": mask_to_svg_paths(parts["tail"], to_mm, min_area=100, eps_px=1.4, min_hole_area=60),
-            },
-            {
                 "id": "ruecken",
-                "label": "Gekrümmter Rücken (Tatami -38°, Stagger 3.7)",
+                "label": "Rücken & Schwanz (Tatami -38°, Stagger 3.7)",
                 "angle": -38,
                 "underlay_angle": 52,
                 "row_spacing": 0.26,
@@ -850,7 +829,7 @@ def extract_badge_spec(badge: dict) -> dict:
             "temp_label_pos": (35.8, 20.6),
             "subtitle": "Organisches Fell (Stagger 3.7 + Jitter) · 0,26 mm",
             "legend_rows": [
-                ("#0284c7", "#082f49", "01 Rücken & Schwanz", "Tatami -38° / 18° · Random-Split"),
+                ("#0284c7", "#082f49", "01 Körper & Schwanz", "Durchgehend Tatami -38° · Random-Split"),
                 ("#0ea5e9", "#082f49", "02 Beine, Kopf & Bart", "Hinten -30° · Vorne -68° · Bean-Bart"),
                 ("#a78bfa", "#3b0764", "04 Mütze & Bommel", "Rippen 0,28 mm · Bommel Ø 0,9 mm"),
             ],
