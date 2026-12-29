@@ -197,21 +197,77 @@ def build_radial_pompom_satin_d(
     return " ".join([d_out, d_in] + rungs)
 
 
+def paired_open_arc_satin_d(
+    cx: float,
+    cy: float,
+    rx: float,
+    ry: float,
+    half_w: float,
+    start_deg: float,
+    end_deg: float,
+    steps: int = 32,
+) -> str:
+    """Build a 1-to-1 paired open 2-rail satin arc (0 rungs — prevents Ink/Stitch twisting)."""
+    outer_pts: list[tuple[float, float]] = []
+    inner_pts: list[tuple[float, float]] = []
+    for i in range(steps + 1):
+        ang = math.radians(start_deg + (end_deg - start_deg) * (i / steps))
+        ca, sa = math.cos(ang), math.sin(ang)
+        outer_pts.append((cx + (rx + half_w) * ca, cy + (ry + half_w) * sa))
+        inner_pts.append((cx + max(0.18, rx - half_w) * ca, cy + max(0.18, ry - half_w) * sa))
+    d_out = "M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in outer_pts)
+    d_in = "M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in inner_pts)
+    return f"{d_out} {d_in}"
+
+
+def build_crossover_8_satin_d(
+    cx: float = 31.90,
+    cy_top: float = 14.28,
+    rx_top: float = 1.24,
+    ry_top: float = 1.18,
+    cy_bot: float = 16.75,
+    rx_bot: float = 1.40,
+    ry_bot: float = 1.34,
+    half_w: float = 0.44,
+    steps_per_loop: int = 40,
+) -> str:
+    """Build a single continuous figure-8 satin ribbon (1-to-1 offset rails, 0 rungs)."""
+    pts: list[tuple[float, float]] = []
+    # Top loop CCW starting from shared waist (90° -> -270°)
+    for i in range(steps_per_loop):
+        ang = math.radians(90.0 - 360.0 * (i / steps_per_loop))
+        pts.append((cx + rx_top * math.cos(ang), cy_top + ry_top * math.sin(ang)))
+    # Bottom loop CW starting from shared waist (-90° -> 270°)
+    for i in range(steps_per_loop + 1):
+        ang = math.radians(-90.0 + 360.0 * (i / steps_per_loop))
+        pts.append((cx + rx_bot * math.cos(ang), cy_bot + ry_bot * math.sin(ang)))
+
+    n = len(pts)
+    left: list[tuple[float, float]] = []
+    right: list[tuple[float, float]] = []
+    for i in range(n):
+        p_prev = pts[max(0, i - 1)]
+        p_next = pts[min(n - 1, i + 1)]
+        tx, ty = p_next[0] - p_prev[0], p_next[1] - p_prev[1]
+        L = math.hypot(tx, ty) or 1.0
+        nx, ny = -ty / L, tx / L
+        left.append((pts[i][0] + half_w * nx, pts[i][1] + half_w * ny))
+        right.append((pts[i][0] - half_w * nx, pts[i][1] - half_w * ny))
+
+    d_left = "M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in left)
+    d_right = "M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in right)
+    return f"{d_left} {d_right}"
+
+
 def build_temp_8c_satin_columns() -> list[tuple[str, str, str]]:
-    """Mathematically crisp 2-rail satin columns for '8' & 'C', plus Bean-Stitch circle for '°'."""
-    eight_top = arc_satin_column_d(cx=31.9, cy=14.10, rx=1.22, ry=1.06, half_w=0.44, start_deg=0, end_deg=360, steps=24, closed=True)
-    eight_bot = arc_satin_column_d(cx=31.9, cy=17.08, rx=1.40, ry=1.24, half_w=0.45, start_deg=0, end_deg=360, steps=24, closed=True)
-    deg_pts = [
-        (35.8 + 0.80 * math.cos(2.0 * math.pi * i / 20), 13.95 + 0.80 * math.sin(2.0 * math.pi * i / 20))
-        for i in range(20)
-    ]
-    degree = pts_to_closed_d(deg_pts)
-    letter_c = arc_satin_column_d(cx=40.1, cy=15.6, rx=2.15, ry=2.35, half_w=0.46, start_deg=48, end_deg=312, steps=28, closed=False)
+    """Mathematically crisp paired-rail satin columns for '8°C' matching original.png bbox."""
+    eight = build_crossover_8_satin_d()
+    degree = paired_open_arc_satin_d(cx=35.79, cy=13.97, rx=0.96, ry=0.94, half_w=0.34, start_deg=45, end_deg=405, steps=28)
+    letter_c = paired_open_arc_satin_d(cx=40.15, cy=15.58, rx=2.08, ry=2.40, half_w=0.48, start_deg=48, end_deg=312, steps=32)
 
     return [
-        ("08-biber_05_8_top", eight_top, "satin"),
-        ("08-biber_05_8_bot", eight_bot, "satin"),
-        ("08-biber_05_deg", degree, "bean"),
+        ("08-biber_05_8", eight, "satin"),
+        ("08-biber_05_deg", degree, "satin_deg"),
         ("08-biber_05_C", letter_c, "satin"),
     ]
 
@@ -796,34 +852,24 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
         "",
     ]
 
-    # Zone 05: Crisp 2-Rail Satin Columns for "8" & "C" (no center-walk on <1mm), Bean-Stitch circle for "°"
+    # Zone 05: Crisp paired-rail satin columns for "8", round "°", and "C" (no center-walk on <1mm)
     lines += [
-        '  <!-- Zone 05: Temperatur «8°C» (8 & C als 2-Rail-Satin ohne Center-Walk, ° als 3-fach Bean-Stitch-Kreis) -->',
-        '  <g id="layer_05_temperatur" inkscape:groupmode="layer" inkscape:label="05 Temperatur 8°C (Satin + Bean)">',
+        '  <!-- Zone 05: Temperatur «8°C» als gepaarte 2-Rail-Satinsäulen (durchgehende 8, rundes °, C) -->',
+        '  <g id="layer_05_temperatur" inkscape:groupmode="layer" inkscape:label="05 Temperatur 8°C (Satin)">',
     ]
     for tid, td, kind in temp_cols:
-        if kind == "bean":
-            lines += [
-                f'    <path id="{tid}"',
-                f'          d="{td}"',
-                f'          style="fill:none;stroke:{motif_c};stroke-width:0.45;stroke-linecap:round"',
-                '          inkstitch:stroke_method="running_stitch"',
-                '          inkstitch:running_stitch_length_mm="1.0"',
-                '          inkstitch:bean_stitch_repeats="1"',
-                '          inkstitch:trim_after="True" />',
-            ]
-        else:
-            trim_attr = '          inkstitch:trim_after="True" />' if tid != "08-biber_05_8_top" else '          />'
-            lines += [
-                f'    <path id="{tid}"',
-                f'          d="{td}"',
-                f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
-                '          inkstitch:satin_column="True"',
-                '          inkstitch:zigzag_spacing_mm="0.40"',
-                '          inkstitch:pull_compensation_mm="0.04"',
-                '          inkstitch:center_walk_underlay="False"',
-                trim_attr,
-            ]
+        pull_c = "0.0" if kind == "satin_deg" else "0.04"
+        spacing = "0.40" if kind == "satin_deg" else "0.38"
+        lines += [
+            f'    <path id="{tid}"',
+            f'          d="{td}"',
+            f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
+            '          inkstitch:satin_column="True"',
+            f'          inkstitch:zigzag_spacing_mm="{spacing}"',
+            f'          inkstitch:pull_compensation_mm="{pull_c}"',
+            '          inkstitch:center_walk_underlay="False"',
+            '          inkstitch:trim_after="True" />',
+        ]
     lines.append("  </g>")
     lines.append("")
 
