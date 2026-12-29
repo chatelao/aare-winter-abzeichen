@@ -213,7 +213,7 @@
   <!-- Zone 03: Nagezähne als zwei klare 2-Rail-Satinsäulen (waagerechte Satinstiche, sauberer Mittelspalt) -->
   <g id="layer_02_nagezaehne" inkscape:groupmode="layer" inkscape:label="03 Nagezähne (2-Rail Satin)">
     <path id="08-biber_02_tooth_1"
-          d="M 16.18,35.15 L 16.46,37.20 M 17.08,35.10 L 17.34,37.15"
+          d="M 16.18,35.15 L 16.43,36.95 M 17.08,35.10 L 17.31,36.90"
           style="fill:none;stroke:#36A9D2;stroke-width:0.25"
           inkstitch:satin_column="True"
           inkstitch:zigzag_spacing_mm="0.34"
@@ -221,7 +221,7 @@
           inkstitch:center_walk_underlay="False"
           inkstitch:trim_after="True" />
     <path id="08-biber_02_tooth_2"
-          d="M 17.64,35.40 L 17.78,37.25 M 18.52,35.38 L 18.64,37.22"
+          d="M 17.64,35.40 L 17.76,37.03 M 18.52,35.38 L 18.63,37.00"
           style="fill:none;stroke:#36A9D2;stroke-width:0.25"
           inkstitch:satin_column="True"
           inkstitch:zigzag_spacing_mm="0.34"

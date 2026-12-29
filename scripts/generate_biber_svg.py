@@ -788,16 +788,16 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
     lines.append("")
 
     # Zone 03: 2 crisp front incisors as paired-rail satin columns (horizontal satin stitches, clean gap & trims)
-    # Left tooth:  x ~ 16.25..17.15, y ~ 35.15..37.20 (slight outward tilt matching original.png)
-    # Right tooth: x ~ 17.65..18.55, y ~ 35.40..37.25 (clean 0.50 mm gap between teeth, clear of chin)
+    # Left tooth:  x ~ 16.18..17.31, y ~ 35.15..36.95 (shortened 12% from bottom)
+    # Right tooth: x ~ 17.64..18.63, y ~ 35.40..37.03 (clean 0.50 mm gap between teeth, clear of chin)
     tooth_satins = [
         (
             "08-biber_02_tooth_1",
-            "M 16.18,35.15 L 16.46,37.20 M 17.08,35.10 L 17.34,37.15",
+            "M 16.18,35.15 L 16.43,36.95 M 17.08,35.10 L 17.31,36.90",
         ),
         (
             "08-biber_02_tooth_2",
-            "M 17.64,35.40 L 17.78,37.25 M 18.52,35.38 L 18.64,37.22",
+            "M 17.64,35.40 L 17.76,37.03 M 18.52,35.38 L 18.63,37.00",
         ),
     ]
     lines += [
