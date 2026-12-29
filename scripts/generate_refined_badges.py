@@ -44,6 +44,7 @@ from generate_biber_svg import (
     build_diamond_satin_border_d,
     build_radial_pompom_satin_d,
     mask_to_svg_paths,
+    paired_open_arc_satin_d,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -184,11 +185,11 @@ def build_temp_satin_columns(slug: str) -> list[tuple[str, str]]:
 
     if slug == "04-fischotter":
         # 4: (27.9,14.1)-(33.9,21.6), °: (35.58,15.79), C: (41.0,17.80)
-        d4_diag = polyline_satin_column_d([(32.20, 14.35), (28.55, 19.35)], half_w=0.48, n_rungs=3)
-        d4_bar = polyline_satin_column_d([(28.25, 19.35), (33.75, 19.35)], half_w=0.48, n_rungs=3)
-        d4_stem = polyline_satin_column_d([(32.15, 14.20), (32.15, 21.55)], half_w=0.50, n_rungs=4)
-        deg = arc_satin_column_d(35.58, 15.79, 0.90, 0.90, 0.33, 0, 360, steps=20, closed=True)
-        let_c = arc_satin_column_d(41.05, 17.80, 2.65, 2.95, 0.50, 48, 312, steps=28, closed=False)
+        d4_diag = polyline_satin_column_d([(32.20, 14.35), (28.55, 19.35)], half_w=0.46, n_rungs=3)
+        d4_bar = polyline_satin_column_d([(28.25, 19.35), (33.75, 19.35)], half_w=0.46, n_rungs=3)
+        d4_stem = polyline_satin_column_d([(32.15, 14.20), (32.15, 21.55)], half_w=0.48, n_rungs=4)
+        deg = paired_open_arc_satin_d(35.58, 15.79, 0.92, 0.92, 0.34, 45, 405, steps=28)
+        let_c = paired_open_arc_satin_d(41.05, 17.80, 2.55, 2.88, 0.48, 48, 312, steps=32)
         return [
             (f"{slug}_05_4_diag", d4_diag),
             (f"{slug}_05_4_bar", d4_bar),
@@ -742,80 +743,94 @@ def extract_badge_spec(badge: dict) -> dict:
                 ("hind_leg", r_hind_leg),
                 ("tail", r_tail),
             ],
-            overlap_px=1,
+            overlap_px=2,
         )
 
-        beanie_dome = mask_to_svg_paths(parts["dome"], to_mm, min_area=25, eps_px=0.95, min_hole_area=28)
-        beanie_cuff = mask_to_svg_paths(parts["cuff"], to_mm, min_area=25, eps_px=0.9, min_hole_area=22)
+        beanie_dome = mask_to_svg_paths(parts["dome"], to_mm, min_area=40, eps_px=1.05, min_hole_area=28)
+        beanie_cuff = mask_to_svg_paths(parts["cuff"], to_mm, min_area=35, eps_px=1.0, min_hole_area=22)
 
+        # Uniform organic fur texture across all zones (auto_fill + Stagger 3.7 + 35% random split jitter, 0.26 mm)
         body_segments = [
             {
                 "id": "schwanz",
-                "label": "Geschwungener Schwanz (Guided Fill)",
+                "label": "Geschwungener Schwanz (Tatami 18°, Stagger 3.7)",
                 "angle": 18,
                 "underlay_angle": -72,
-                "row_spacing": 0.22,
-                "underlay": False,
+                "row_spacing": 0.26,
+                "max_stitch_length": 3.20,
+                "expand_mm": 0.15,
+                "underlay": True,
+                "underlay_spacing": 1.15,
+                "underlay_inset": 0.45,
                 "z_color": "#0369a1",
-                "is_guided": True,
-                "guide_d": "M 19.2,40.5 C 20.0,49.5 31.0,50.5 40.0,54.5",
-                "paths": mask_to_svg_paths(parts["tail"], to_mm, min_area=30, eps_px=1.05, min_hole_area=60),
+                "is_guided": False,
+                "paths": mask_to_svg_paths(parts["tail"], to_mm, min_area=100, eps_px=1.4, min_hole_area=60),
             },
             {
                 "id": "ruecken",
                 "label": "Gekrümmter Rücken (Tatami -38°, Stagger 3.7)",
                 "angle": -38,
                 "underlay_angle": 52,
-                "row_spacing": 0.22,
+                "row_spacing": 0.26,
+                "max_stitch_length": 3.20,
+                "expand_mm": 0.15,
                 "underlay": True,
                 "underlay_spacing": 1.15,
-                "underlay_inset": 0.42,
+                "underlay_inset": 0.45,
                 "z_color": "#0284c7",
                 "is_guided": False,
-                "paths": mask_to_svg_paths(parts["__rest__"], to_mm, min_area=35, eps_px=1.15, min_hole_area=120),
+                "paths": mask_to_svg_paths(parts["__rest__"], to_mm, min_area=100, eps_px=1.5, min_hole_area=120),
             },
             {
                 "id": "hinterbein",
-                "label": "Hinterbein & Pfoten",
+                "label": "Hinterbein & Pfoten (-30°)",
                 "angle": -30,
                 "underlay_angle": 60,
-                "row_spacing": 0.23,
+                "row_spacing": 0.26,
+                "max_stitch_length": 3.20,
+                "expand_mm": 0.15,
                 "underlay": True,
                 "underlay_spacing": 1.15,
-                "underlay_inset": 0.42,
+                "underlay_inset": 0.45,
                 "z_color": "#0ea5e9",
                 "is_guided": False,
-                "paths": mask_to_svg_paths(parts["hind_leg"], to_mm, min_area=30, eps_px=1.1, min_hole_area=60),
+                "paths": mask_to_svg_paths(parts["hind_leg"], to_mm, min_area=100, eps_px=1.4, min_hole_area=60),
             },
             {
                 "id": "vorderbeine",
-                "label": "Vorderbeine & Brust",
+                "label": "Vorderbeine & Brust (-68°)",
                 "angle": -68,
                 "underlay_angle": 22,
-                "row_spacing": 0.23,
+                "row_spacing": 0.26,
+                "max_stitch_length": 3.20,
+                "expand_mm": 0.15,
                 "underlay": True,
                 "underlay_spacing": 1.15,
-                "underlay_inset": 0.42,
+                "underlay_inset": 0.45,
                 "z_color": "#38bdf8",
                 "is_guided": False,
-                "paths": mask_to_svg_paths(parts["front_legs"], to_mm, min_area=30, eps_px=1.1, min_hole_area=60),
+                "paths": mask_to_svg_paths(parts["front_legs"], to_mm, min_area=100, eps_px=1.4, min_hole_area=60),
             },
             {
                 "id": "kopf_schnauze",
-                "label": "Kopf, Schnauze & Schnurrhaare",
+                "label": "Kopf & Schnauze (12°)",
                 "angle": 12,
                 "underlay_angle": 102,
-                "row_spacing": 0.22,
+                "row_spacing": 0.26,
+                "max_stitch_length": 3.20,
+                "expand_mm": 0.12,
                 "underlay": True,
                 "underlay_spacing": 1.15,
-                "underlay_inset": 0.35,
+                "underlay_inset": 0.40,
                 "z_color": "#7dd3fc",
                 "is_guided": False,
-                "paths": mask_to_svg_paths(parts["head"], to_mm, min_area=20, eps_px=0.95, min_hole_area=30),
+                "paths": mask_to_svg_paths(parts["head"], to_mm, min_area=60, eps_px=1.15, min_hole_area=25),
             },
         ]
 
         return {
+            "biber_style": True,
+            "random_seed": 4,
             "pompom": pom,
             "beanie_dome": beanie_dome,
             "beanie_dome_angle": 18,
@@ -824,12 +839,20 @@ def extract_badge_spec(badge: dict) -> dict:
             "pre_satins": [],
             "body_segments": [s for s in body_segments if s["paths"]],
             "post_satins": [],
+            "post_strokes": [
+                {
+                    "id": f"{slug}_03_schnurrhaare",
+                    "label": "Schnurrhaare (3-fach Bean-Stitch)",
+                    "d": "M 50.8,34.7 L 52.4,35.6 L 51.5,37.4 L 52.4,35.6 L 53.5,35.7 L 53.4,37.5",
+                    "z_color": "#22d3ee",
+                }
+            ],
             "temp_label_pos": (35.8, 20.6),
-            "subtitle": "Guided Rücken+Schwanz · Stagger 3.7",
+            "subtitle": "Organisches Fell (Stagger 3.7 + Jitter) · 0,26 mm",
             "legend_rows": [
-                ("#0284c7", "#082f49", "01 Rücken & Schwanz", "Guided Kurve (orange) · 0,22 mm"),
-                ("#0ea5e9", "#082f49", "02 Beine & Kopf", "Hinten -30° · Vorne -68° · Kopf 12°"),
-                ("#a78bfa", "#3b0764", "04 Mütze & Bommel", "Rippen -72° · Kuppel 18° · Radial"),
+                ("#0284c7", "#082f49", "01 Rücken & Schwanz", "Tatami -38° / 18° · Random-Split"),
+                ("#0ea5e9", "#082f49", "02 Beine, Kopf & Bart", "Hinten -30° · Vorne -68° · Bean-Bart"),
+                ("#a78bfa", "#3b0764", "04 Mütze & Bommel", "Rippen 0,28 mm · Bommel Ø 0,9 mm"),
             ],
         }
 
@@ -1298,6 +1321,12 @@ def build_refined_abzeichen_svg(badge: dict, spec: dict) -> str:
                     "    </g>",
                 ]
             else:
+                biber_style = spec.get("biber_style", False)
+                max_sl = seg.get("max_stitch_length", 4.50)
+                exp_mm = seg.get("expand_mm")
+                jitter_pct = 35 if biber_style else 25
+                seed_val = spec.get("random_seed")
+                is_last_seg_path = idx == len(seg["paths"])
                 lines += [
                     f'    <path id="{slug}_02_{seg_id}_{idx}"',
                     f'          d="{d}"',
@@ -1305,13 +1334,20 @@ def build_refined_abzeichen_svg(badge: dict, spec: dict) -> str:
                     '          inkstitch:fill_method="auto_fill"',
                     f'          inkstitch:angle="{seg_angle}"',
                     f'          inkstitch:row_spacing_mm="{row_sp:.2f}"',
-                    '          inkstitch:pull_compensation_mm="0.06"',
-                    '          inkstitch:max_stitch_length_mm="4.50"',
+                ]
+                if exp_mm is not None:
+                    lines.append(f'          inkstitch:expand_mm="{exp_mm:.2f}"')
+                else:
+                    lines.append('          inkstitch:pull_compensation_mm="0.06"')
+                lines += [
+                    f'          inkstitch:max_stitch_length_mm="{max_sl:.2f}"',
                     '          inkstitch:staggers="3.7"',
                     '          inkstitch:random_split_phase="True"',
-                    '          inkstitch:random_split_jitter_percent="25"',
+                    f'          inkstitch:random_split_jitter_percent="{jitter_pct}"',
                     '          inkstitch:min_random_split_length_mm="1.4"',
                 ]
+                if seed_val is not None:
+                    lines.append(f'          inkstitch:random_seed="{seed_val}"')
                 if use_underlay:
                     lines += [
                         '          inkstitch:fill_underlay="True"',
@@ -1321,14 +1357,17 @@ def build_refined_abzeichen_svg(badge: dict, spec: dict) -> str:
                     ]
                 else:
                     lines.append('          inkstitch:fill_underlay="False"')
-                lines.append('          inkstitch:trim_after="True" />')
+                if biber_style and not is_last_seg_path:
+                    lines.append('          />')
+                else:
+                    lines.append('          inkstitch:trim_after="True" />')
     lines += ["  </g>", ""]
 
-    # Optional post-body satin accents (e.g. tapered beaks)
-    if spec["post_satins"]:
+    # Optional post-body satin accents (e.g. tapered beaks) or Bean-Stitch detail strokes (e.g. whiskers)
+    if spec["post_satins"] or spec.get("post_strokes"):
         lines += [
-            '  <!-- Zone 03: Detail-Satin-Elemente (Schnabel) -->',
-            '  <g id="layer_03_detail_satin" inkscape:groupmode="layer" inkscape:label="03 Detail-Satin">',
+            '  <!-- Zone 03: Detail-Elemente -->',
+            '  <g id="layer_03_detail_satin" inkscape:groupmode="layer" inkscape:label="03 Detail-Elemente">',
         ]
         for ps in spec["post_satins"]:
             lines += [
@@ -1341,24 +1380,40 @@ def build_refined_abzeichen_svg(badge: dict, spec: dict) -> str:
                 '          inkstitch:center_walk_underlay="True"',
                 '          inkstitch:trim_after="True" />',
             ]
+        for st in spec.get("post_strokes", []):
+            lines += [
+                f'    <path id="{st["id"]}"',
+                f'          d="{st["d"]}"',
+                f'          style="fill:none;stroke:{motif_c};stroke-width:0.42;stroke-linecap:round"',
+                '          inkstitch:stroke_method="running_stitch"',
+                '          inkstitch:running_stitch_length_mm="1.0"',
+                '          inkstitch:bean_stitch_repeats="1"',
+                '          inkstitch:trim_after="True" />',
+            ]
         lines += ["  </g>", ""]
 
     # Layer 04: Winter Beanie (cuff ribs without underlay + dome + radial pom-pom)
+    biber_style = spec.get("biber_style", False)
     lines += [
         f'  <!-- Zone 04: Wintermütze (Bündchen {spec["beanie_cuff_angle"]}°, Kuppel {spec["beanie_dome_angle"]}°, Bommel radial) -->',
         '  <g id="layer_04_wintermuetze" inkscape:groupmode="layer" inkscape:label="04 Wintermütze &amp; radialer Bommel">',
     ]
+    n_cuff = len(spec["beanie_cuff"])
     for idx, d in enumerate(spec["beanie_cuff"], start=1):
+        cuff_trim = '          inkstitch:trim_after="True" />' if (not biber_style or idx == n_cuff) else '          />'
         lines += [
             f'    <path id="{slug}_04_cuff_{idx}"',
             f'          d="{d}"',
             f'          style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
             '          inkstitch:fill_method="auto_fill"',
             f'          inkstitch:angle="{spec["beanie_cuff_angle"]}"',
-            '          inkstitch:row_spacing_mm="0.22"',
-            '          inkstitch:pull_compensation_mm="0.0"',
+            f'          inkstitch:row_spacing_mm="{"0.28" if biber_style else "0.22"}"',
+        ]
+        if not biber_style:
+            lines.append('          inkstitch:pull_compensation_mm="0.0"')
+        lines += [
             '          inkstitch:fill_underlay="False"',
-            '          inkstitch:trim_after="True" />',
+            cuff_trim,
         ]
     dome_underlay = spec.get("beanie_dome_underlay", True)
     for idx, d in enumerate(spec["beanie_dome"], start=1):
@@ -1368,24 +1423,40 @@ def build_refined_abzeichen_svg(badge: dict, spec: dict) -> str:
             f'          style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
             '          inkstitch:fill_method="auto_fill"',
             f'          inkstitch:angle="{spec["beanie_dome_angle"]}"',
-            '          inkstitch:row_spacing_mm="0.22"',
-            '          inkstitch:pull_compensation_mm="0.05"',
+            f'          inkstitch:row_spacing_mm="{"0.26" if biber_style else "0.22"}"',
+            '          inkstitch:expand_mm="0.08"' if biber_style else '          inkstitch:pull_compensation_mm="0.05"',
             f'          inkstitch:fill_underlay="{"True" if dome_underlay else "False"}"',
-            '          inkstitch:fill_underlay_inset_mm="0.30"',
+            f'          inkstitch:fill_underlay_inset_mm="{"0.35" if biber_style else "0.30"}"',
             '          inkstitch:trim_after="True" />',
         ]
-    lines += [
-        f'    <path id="{slug}_04_pompom_radial"',
-        f'          d="{pompom_d}"',
-        f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
-        '          inkstitch:satin_column="True"',
-        '          inkstitch:zigzag_spacing_mm="0.32"',
-        '          inkstitch:pull_compensation_mm="0.05"',
-        '          inkstitch:center_walk_underlay="False"',
-        '          inkstitch:trim_after="True" />',
-        "  </g>",
-        "",
-    ]
+    if biber_style:
+        lines += [
+            f'    <path id="{slug}_04_pompom_radial"',
+            f'          d="{pompom_d}"',
+            f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
+            '          inkstitch:satin_column="True"',
+            '          inkstitch:zigzag_spacing_mm="0.38"',
+            '          inkstitch:pull_compensation_mm="0.04"',
+            '          inkstitch:short_stitch_distance_mm="0.45"',
+            '          inkstitch:short_stitch_inset="20"',
+            '          inkstitch:center_walk_underlay="False"',
+            '          inkstitch:trim_after="True" />',
+            "  </g>",
+            "",
+        ]
+    else:
+        lines += [
+            f'    <path id="{slug}_04_pompom_radial"',
+            f'          d="{pompom_d}"',
+            f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
+            '          inkstitch:satin_column="True"',
+            '          inkstitch:zigzag_spacing_mm="0.32"',
+            '          inkstitch:pull_compensation_mm="0.05"',
+            '          inkstitch:center_walk_underlay="False"',
+            '          inkstitch:trim_after="True" />',
+            "  </g>",
+            "",
+        ]
 
     # Layer 05: Crisp 2-Rail Satin Columns for Temperature Label
     lines += [
@@ -1393,16 +1464,30 @@ def build_refined_abzeichen_svg(badge: dict, spec: dict) -> str:
         f'  <g id="layer_05_temperatur" inkscape:groupmode="layer" inkscape:label="05 Temperatur {badge["label"]} (Satin)">',
     ]
     for tid, td in temp_cols:
-        lines += [
-            f'    <path id="{tid}"',
-            f'          d="{td}"',
-            f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
-            '          inkstitch:satin_column="True"',
-            '          inkstitch:zigzag_spacing_mm="0.36"',
-            '          inkstitch:pull_compensation_mm="0.10"',
-            '          inkstitch:center_walk_underlay="True"',
-            '          inkstitch:trim_after="True" />',
-        ]
+        if biber_style:
+            is_deg = tid.endswith("_deg")
+            skip_trim = tid.endswith("_4_diag") or tid.endswith("_4_bar")
+            lines += [
+                f'    <path id="{tid}"',
+                f'          d="{td}"',
+                f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
+                '          inkstitch:satin_column="True"',
+                f'          inkstitch:zigzag_spacing_mm="{"0.40" if is_deg else "0.38"}"',
+                f'          inkstitch:pull_compensation_mm="{"0.0" if is_deg else "0.04"}"',
+                '          inkstitch:center_walk_underlay="False"',
+                '          />' if skip_trim else '          inkstitch:trim_after="True" />',
+            ]
+        else:
+            lines += [
+                f'    <path id="{tid}"',
+                f'          d="{td}"',
+                f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
+                '          inkstitch:satin_column="True"',
+                '          inkstitch:zigzag_spacing_mm="0.36"',
+                '          inkstitch:pull_compensation_mm="0.10"',
+                '          inkstitch:center_walk_underlay="True"',
+                '          inkstitch:trim_after="True" />',
+            ]
     lines += ["  </g>", ""]
 
     # Layer 06: Genuine 2-Rail Satin Merrowed-Edge Diamond Border (2.3 mm)
@@ -1463,7 +1548,7 @@ def build_refined_zonierung_svg(badge: dict, spec: dict) -> str:
             )
 
     satin_svg: list[str] = []
-    for ps in spec["pre_satins"] + spec["post_satins"]:
+    for ps in spec["pre_satins"] + spec["post_satins"] + spec.get("post_strokes", []):
         satin_svg.append(
             f'    <path d="{ps["d"]}" fill="none" stroke="{ps["z_color"]}" stroke-width="0.55" stroke-linejoin="round" />'
         )
