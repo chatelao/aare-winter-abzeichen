@@ -25,6 +25,7 @@ BADGES_DIR = ROOT / "badges"
 BUILD_DIR = ROOT / "build"
 RENDERED_DIR = BUILD_DIR / "rendered"
 DST_DIR = BUILD_DIR / "dst"
+PES_DIR = BUILD_DIR / "pes"
 ZON_PNG_DIR = BUILD_DIR / "zonierung"
 
 INKSTITCH_BIN_CANDIDATES = [
@@ -76,8 +77,14 @@ def rasterize_svg(svg_path: Path, png_out: Path, width: int = 900) -> bool:
     return False
 
 
-def try_render_native_inkstitch(inkstitch_bin: str, svg_path: Path, png_out: Path, dst_out: Path) -> bool:
-    """Invoke Ink/Stitch CLI to compile .dst + generate realistic stitch plan preview PNG."""
+def try_render_native_inkstitch(
+    inkstitch_bin: str,
+    svg_path: Path,
+    png_out: Path,
+    dst_out: Path,
+    pes_out: Path | None = None,
+) -> bool:
+    """Invoke Ink/Stitch CLI to compile .dst/.pes + generate realistic stitch plan preview PNG."""
     inkscape_bin = shutil.which("inkscape")
     if not inkscape_bin:
         return False
@@ -95,6 +102,19 @@ def try_render_native_inkstitch(inkstitch_bin: str, svg_path: Path, png_out: Pat
                 f"for {svg_path.name}: {res_dst.stderr.decode('utf-8', 'replace')[-600:]}",
                 file=sys.stderr,
             )
+
+        # 1b) Compile Brother PE100-compatible PES v1 file
+        if pes_out is not None:
+            pes_cmd = [inkstitch_bin, "--extension=output", "--format=pes", str(svg_path)]
+            res_pes = subprocess.run(pes_cmd, capture_output=True, timeout=180)
+            if res_pes.returncode == 0 and len(res_pes.stdout) > 512:
+                pes_out.write_bytes(res_pes.stdout)
+            else:
+                print(
+                    f"[WARN] PES compile returned rc={res_pes.returncode}, bytes={len(res_pes.stdout)} "
+                    f"for {svg_path.name}: {res_pes.stderr.decode('utf-8', 'replace')[-600:]}",
+                    file=sys.stderr,
+                )
 
         # 2) Generate realistic 3D stitch plan SVG (centered, source layers hidden, no jumps)
         prev_cmd = [
@@ -157,6 +177,7 @@ def main() -> int:
 
     RENDERED_DIR.mkdir(parents=True, exist_ok=True)
     DST_DIR.mkdir(parents=True, exist_ok=True)
+    PES_DIR.mkdir(parents=True, exist_ok=True)
     ZON_PNG_DIR.mkdir(parents=True, exist_ok=True)
 
     data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
@@ -181,6 +202,7 @@ def main() -> int:
         zon_svg_path = bdir / "zonierung.svg"
         png_out = RENDERED_DIR / f"{slug}.png"
         dst_out = DST_DIR / f"{slug}.dst"
+        pes_out = PES_DIR / f"{slug}.pes"
         zon_png_out = ZON_PNG_DIR / f"{slug}.png"
 
         if not svg_path.is_file():
@@ -189,7 +211,7 @@ def main() -> int:
 
         used_engine = None
         if args.mode in ("native", "auto") and inkstitch_bin:
-            if try_render_native_inkstitch(inkstitch_bin, svg_path, png_out, dst_out):
+            if try_render_native_inkstitch(inkstitch_bin, svg_path, png_out, dst_out, pes_out):
                 used_engine = "native_inkstitch"
             elif args.mode == "native":
                 print(f"[ERROR] Native Ink/Stitch render failed for {slug}.", file=sys.stderr)
@@ -210,8 +232,10 @@ def main() -> int:
             "rendered_png": str(png_out.relative_to(ROOT)),
             "dst_file": str(dst_out.relative_to(ROOT)) if dst_out.is_file() else None,
             "dst_compiled": dst_out.is_file(),
+            "pes_file": str(pes_out.relative_to(ROOT)) if pes_out.is_file() else None,
+            "pes_compiled": pes_out.is_file(),
         }
-        print(f"  [{used_engine:18s}] {slug:16s} -> {png_out.name} (dst={dst_out.is_file()})")
+        print(f"  [{used_engine:18s}] {slug:16s} -> {png_out.name} (dst={dst_out.is_file()}, pes={pes_out.is_file()})")
 
     manifest = {
         "mode_requested": args.mode,

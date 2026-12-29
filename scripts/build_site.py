@@ -153,6 +153,7 @@ def render_badge_card(
     badge: dict,
     prov: dict,
     has_dst: bool,
+    has_pes: bool = False,
     photoreal_views: list[dict] | None = None,
     photoreal_engine: str = "davidmedeel/embroidery-render",
     photoreal_version: str = "",
@@ -184,6 +185,11 @@ def render_badge_card(
     dst_link = (
         f"<a class='btn btn-primary' href='dst/{slug}.dst' download>DST-Stickdatei (.dst)</a>"
         if has_dst
+        else ""
+    )
+    pes_link = (
+        f"<a class='btn btn-primary' href='pes/{slug}.pes' download>PES-Stickdatei (.pes · Brother PE100)</a>"
+        if has_pes
         else ""
     )
 
@@ -270,6 +276,7 @@ def render_badge_card(
         <a class="btn" href="badges/{slug}/zonierung.svg" download>Zonierung (.svg)</a>
         <a class="btn" href="badges/{slug}/abzeichen.svg" download>Ink/Stitch (.svg)</a>
         {dst_link}
+        {pes_link}
       </div>
 
       <details class="steps-details">
@@ -339,6 +346,7 @@ def main() -> int:
     nav_links = []
     native_count = 0
     dst_count = 0
+    pes_count = 0
     photoreal_view_count = 0
 
     for badge in badges:
@@ -354,6 +362,10 @@ def main() -> int:
         has_dst = copy_asset(BUILD_DIR / "dst" / f"{slug}.dst", out_dir / "dst" / f"{slug}.dst")
         if has_dst:
             dst_count += 1
+
+        has_pes = copy_asset(BUILD_DIR / "pes" / f"{slug}.pes", out_dir / "pes" / f"{slug}.pes")
+        if has_pes:
+            pes_count += 1
 
         copied_photoreal: list[dict] = []
         for view in photoreal_manifest.get("badges", {}).get(slug, {}).get("views", []):
@@ -389,6 +401,7 @@ def main() -> int:
                 badge,
                 prov,
                 has_dst,
+                has_pes=has_pes,
                 photoreal_views=copied_photoreal,
                 photoreal_engine=photoreal_engine,
                 photoreal_version=photoreal_version,
@@ -932,6 +945,7 @@ def main() -> int:
         <div class="stat"><strong>{rules['color_changes_per_patch']}</strong> Farbwechsel / Patch</div>
         <div class="stat"><strong>{native_count}/{len(badges)}</strong> Ink/Stitch-Render</div>
         <div class="stat"><strong>{dst_count}</strong> DST-Dateien</div>
+        <div class="stat"><strong>{pes_count}</strong> PES-Dateien (PE100)</div>
         {photoreal_stat}
       </div>
     </div>
@@ -956,7 +970,7 @@ def main() -> int:
     (out_dir / "index.html").write_text(page, encoding="utf-8")
     print(
         f"[site] Built {out_dir / 'index.html'} "
-        f"({len(badges)} badges, native={native_count}, dst={dst_count}, photoreal_views={photoreal_view_count})"
+        f"({len(badges)} badges, native={native_count}, dst={dst_count}, pes={pes_count}, photoreal_views={photoreal_view_count})"
     )
     return 0
 

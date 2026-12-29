@@ -126,6 +126,17 @@ def main() -> int:
                 else:
                     overlap_count += 1
 
+    pes_count = 0
+    for badge in badges:
+        slug = badge["slug"]
+        src_pes = ROOT / "build" / "pes" / f"{slug}.pes"
+        if src_pes.is_file():
+            site_pes = site_dir / "pes" / f"{slug}.pes"
+            if not site_pes.is_file() or site_pes.stat().st_size < 200:
+                errors.append(f"Missing or tiny PES file in site: {site_pes}")
+            else:
+                pes_count += 1
+
     index_html = site_dir / "index.html"
     if not index_html.is_file() or index_html.stat().st_size < 1000:
         errors.append(f"Missing or tiny site index: {index_html}")
@@ -138,8 +149,8 @@ def main() -> int:
 
     print(
         f"[validate] OK — all {len(badges)} badge(s), SVGs, site outputs, "
-        f"{photoreal_count} photoreal view(s), {density_count} density heatmap(s), "
-        f"and {overlap_count} overlap map(s) verified."
+        f"{pes_count} PES file(s), {photoreal_count} photoreal view(s), "
+        f"{density_count} density heatmap(s), and {overlap_count} overlap map(s) verified."
     )
     return 0
 
