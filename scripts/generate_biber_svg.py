@@ -298,7 +298,7 @@ def circle_path_d(cx: float, cy: float, r: float, steps: int = 96) -> str:
 def build_circular_satin_border_d(
     cx: float = VIEW_HALF,
     cy: float = VIEW_HALF,
-    radius: float = 33.2,
+    radius: float = 29.8,
     half_w: float = 1.20,
     steps: int = 96,
 ) -> str:
@@ -315,64 +315,52 @@ def build_circular_satin_border_d(
     )
 
 
-def _sample_cubic(
-    p0: tuple[float, float],
-    p1: tuple[float, float],
-    p2: tuple[float, float],
-    p3: tuple[float, float],
-    steps: int,
-    include_start: bool = False,
-) -> list[tuple[float, float]]:
-    pts: list[tuple[float, float]] = []
-    start_i = 0 if include_start else 1
-    for i in range(start_i, steps + 1):
-        t = i / steps
-        mt = 1.0 - t
-        x = mt**3 * p0[0] + 3 * mt**2 * t * p1[0] + 3 * mt * t**2 * p2[0] + t**3 * p3[0]
-        y = mt**3 * p0[1] + 3 * mt**2 * t * p1[1] + 3 * mt * t**2 * p2[1] + t**3 * p3[1]
-        pts.append((x, y))
-    return pts
+def build_austrian_triple_wave_satin_d(
+    cx: float = VIEW_HALF,
+    cy: float = VIEW_HALF,
+    border_r: float = 29.8,
+    y_trough: float = 57.2,
+    amp_y: float = 3.8,
+    skew_x: float = 0.75,
+    steps: int = 96,
+) -> tuple[str, str]:
+    """Single continuous 2-rail satin triple wave flowing smoothly from rim to rim.
 
-
-def build_austrian_triple_wave_satin_d() -> tuple[str, str]:
-    """Single continuous 2-rail satin triple wave inspired by Austrian swimming badges.
-
-    Returns (satin_rails_d, preview_outline_d) where satin_rails_d has 1-to-1 paired
-    upper/lower rails (0 rungs) and three curling breaking-wave crests.
+    Soft Gerstner-like rolling wave with 3 graceful crests and smooth U-shaped troughs,
+    anchored directly into the circular Kettelrand on both left and right edges.
     """
-    upper_segs = [
-        # Left lead-in -> Crest 1 (curling slightly left)
-        ((15.0, 56.6), (18.4, 57.0), (23.0, 54.6), (21.6, 51.6)),
-        # Crest 1 -> Trough 1
-        ((21.6, 51.6), (24.6, 52.0), (25.2, 56.4), (29.0, 56.6)),
-        # Trough 1 -> Crest 2 (center crest slightly prouder)
-        ((29.0, 56.6), (32.0, 56.6), (35.8, 54.2), (34.4, 51.1)),
-        # Crest 2 -> Trough 2
-        ((34.4, 51.1), (37.4, 51.5), (38.0, 56.4), (41.8, 56.6)),
-        # Trough 2 -> Crest 3
-        ((41.8, 56.6), (44.8, 56.6), (48.6, 54.6), (47.2, 51.6)),
-        # Crest 3 -> Right tail
-        ((47.2, 51.6), (50.2, 52.0), (51.4, 56.4), (57.0, 56.6)),
-    ]
-    lower_segs = [
-        # Left lead-in -> under Crest 1
-        ((15.0, 57.3), (18.6, 58.6), (22.4, 57.4), (23.2, 54.2)),
-        # under Crest 1 -> under Trough 1
-        ((23.2, 54.2), (25.2, 55.4), (26.4, 58.1), (29.0, 58.1)),
-        # under Trough 1 -> under Crest 2
-        ((29.0, 58.1), (32.0, 58.2), (35.2, 57.1), (36.0, 53.9)),
-        # under Crest 2 -> under Trough 2
-        ((36.0, 53.9), (38.0, 55.2), (39.2, 58.1), (41.8, 58.1)),
-        # under Trough 2 -> under Crest 3
-        ((41.8, 58.1), (44.8, 58.2), (48.0, 57.4), (48.8, 54.2)),
-        # under Crest 3 -> Right tail
-        ((48.8, 54.2), (51.0, 55.6), (53.2, 58.1), (57.0, 57.3)),
-    ]
+    dy_end = y_trough - cy
+    half_span = math.sqrt(max(1.0, border_r**2 - dy_end**2))
+    x0 = cx - half_span
+    span = 2.0 * half_span
+
+    center_pts: list[tuple[float, float]] = []
+    half_ws: list[float] = []
+    for i in range(steps + 1):
+        u = i / steps
+        theta = 6.0 * math.pi * u  # 3 full wave cycles from trough -> 3 crests -> trough
+        crest_factor = 0.5 * (1.0 - math.cos(theta))  # 0 at troughs, 1 at crests
+        # Slight center boost so the middle wave harmonizes with the circular frame
+        env = 0.94 + 0.08 * math.sin(math.pi * u)
+        x = x0 + span * u - skew_x * math.sin(theta) * math.sin(math.pi * u)
+        y = y_trough - amp_y * env * crest_factor
+        center_pts.append((x, y))
+        # Smooth calligraphic swell: 1.50 mm in troughs -> 2.25 mm at softly rounded crests
+        half_ws.append(0.75 + 0.375 * crest_factor)
+
     upper_pts: list[tuple[float, float]] = []
     lower_pts: list[tuple[float, float]] = []
-    for idx, (us, ls) in enumerate(zip(upper_segs, lower_segs)):
-        upper_pts.extend(_sample_cubic(*us, steps=12, include_start=(idx == 0)))
-        lower_pts.extend(_sample_cubic(*ls, steps=12, include_start=(idx == 0)))
+    n = len(center_pts)
+    for i in range(n):
+        p_prev = center_pts[max(0, i - 1)]
+        p_next = center_pts[min(n - 1, i + 1)]
+        tx, ty = p_next[0] - p_prev[0], p_next[1] - p_prev[1]
+        L = math.hypot(tx, ty) or 1.0
+        # Normal pointing upward-left (since tangent points right)
+        nx, ny = ty / L, -tx / L
+        w = half_ws[i]
+        upper_pts.append((center_pts[i][0] + w * nx, center_pts[i][1] + w * ny))
+        lower_pts.append((center_pts[i][0] - w * nx, center_pts[i][1] - w * ny))
 
     d_up = "M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in upper_pts)
     d_lo = "M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in lower_pts)
@@ -763,19 +751,20 @@ def extract_biber_zones(badge: dict) -> dict:
 def build_abzeichen_svg(badge: dict, zones: dict, variant: str = "diamond") -> str:
     is_round = variant == "round"
     slug = badge["slug"]
-    dy = -3.0 if is_round else 0.0
-    tr = (lambda d: translate_svg_d(d, 0.0, dy)) if is_round else (lambda d: d)
+    dx = -0.4 if is_round else 0.0
+    dy = -2.0 if is_round else 0.0
+    tr = (lambda d: translate_svg_d(d, dx, dy)) if is_round else (lambda d: d)
 
     base_c = badge["base_color"]
     motif_c = badge["motif_color"]
     if is_round:
-        outer_d = circle_path_d(VIEW_HALF, VIEW_HALF, 33.4)
-        border_satin_d = build_circular_satin_border_d(VIEW_HALF, VIEW_HALF, radius=33.2, half_w=1.20, steps=96)
-        wave_satin_d, _ = build_austrian_triple_wave_satin_d()
+        outer_d = circle_path_d(VIEW_HALF, VIEW_HALF, 30.0)
+        border_satin_d = build_circular_satin_border_d(VIEW_HALF, VIEW_HALF, radius=29.8, half_w=1.20, steps=96)
+        wave_satin_d, _ = build_austrian_triple_wave_satin_d(border_r=29.8, y_trough=57.2, amp_y=3.8)
         desc_text = (
-            f"Kreisrundes Abzeichen (Ø 68,8 mm) auf dunkelblauem Twill ({base_c}), 0 Farbwechsel, "
-            f"1 Garnfarbe ({motif_c}). Gleicher Biber + 8°C Emblem sowie eine durchgehende "
-            f"Dreifachwelle als einzelne 2-Rail-Satinsäule."
+            f"Kreisrundes Abzeichen (Ø 62,0 mm) auf dunkelblauem Twill ({base_c}), 0 Farbwechsel, "
+            f"1 Garnfarbe ({motif_c}). Gleicher Biber + 8°C Emblem sowie eine weiche, von Rand zu Rand "
+            f"durchgehende Dreifachwelle als einzelne 2-Rail-Satinsäule."
         )
     else:
         outer_d = rounded_diamond_path(DIAMOND_SIDE_MM, CORNER_RADIUS_MM)
@@ -1059,13 +1048,14 @@ def build_abzeichen_svg(badge: dict, zones: dict, variant: str = "diamond") -> s
 
 def build_zonierung_svg(badge: dict, zones: dict, variant: str = "diamond") -> str:
     is_round = variant == "round"
-    dy = -3.0 if is_round else 0.0
-    tr = (lambda d: translate_svg_d(d, 0.0, dy)) if is_round else (lambda d: d)
+    dx = -0.4 if is_round else 0.0
+    dy = -2.0 if is_round else 0.0
+    tr = (lambda d: translate_svg_d(d, dx, dy)) if is_round else (lambda d: d)
 
     if is_round:
-        outer_d = circle_path_d(VIEW_HALF, VIEW_HALF, 33.4)
-        border_d = circle_path_d(VIEW_HALF, VIEW_HALF, 33.2)
-        _, wave_outline_d = build_austrian_triple_wave_satin_d()
+        outer_d = circle_path_d(VIEW_HALF, VIEW_HALF, 30.0)
+        border_d = circle_path_d(VIEW_HALF, VIEW_HALF, 29.8)
+        _, wave_outline_d = build_austrian_triple_wave_satin_d(border_r=29.8, y_trough=57.2, amp_y=3.8)
     else:
         outer_d = rounded_diamond_path(DIAMOND_SIDE_MM, CORNER_RADIUS_MM)
         border_d = rounded_diamond_path(DIAMOND_SIDE_MM - 0.5, CORNER_RADIUS_MM)
@@ -1103,7 +1093,7 @@ def build_zonierung_svg(badge: dict, zones: dict, variant: str = "diamond") -> s
         else []
     )
     footer_text = (
-        "Ø 68,8 mm Kreis · 0 Farbwechsel (Twill + 1 Garn)"
+        "Ø 62,0 mm Kreis · 0 Farbwechsel (Twill + 1 Garn)"
         if is_round
         else "50,0 × 50,0 mm Raute · 0 Farbwechsel (Twill + 1 Garn)"
     )
@@ -1132,8 +1122,8 @@ def build_zonierung_svg(badge: dict, zones: dict, variant: str = "diamond") -> s
         f'    <path d="{tail_rim_outline}" fill="none" stroke="{c_tail}" stroke-width="0.92" stroke-linejoin="round" />',
         f'    <path d="{hat_d}" fill="{c_hat}" fill-opacity="0.92" fill-rule="evenodd" stroke="#3b0764" stroke-width="0.22" />',
         f'    <path d="{hat_d}" fill="url(#h_hat)" fill-rule="evenodd" stroke="none" />',
-        f'    <ellipse cx="{POM_CX:.2f}" cy="{POM_CY + dy:.2f}" rx="{POM_RX:.2f}" ry="{POM_RY:.2f}" fill="{c_pom}" stroke="#701a75" stroke-width="0.25" />',
-        f'    <text x="36.0" y="{18.0 + dy:.1f}" font-family="DejaVu Sans, sans-serif" font-size="6.8" font-weight="bold" fill="{c_temp}" stroke="#713f12" stroke-width="0.2" text-anchor="middle">8°C</text>',
+        f'    <ellipse cx="{POM_CX + dx:.2f}" cy="{POM_CY + dy:.2f}" rx="{POM_RX:.2f}" ry="{POM_RY:.2f}" fill="{c_pom}" stroke="#701a75" stroke-width="0.25" />',
+        f'    <text x="{36.0 + dx:.1f}" y="{18.0 + dy:.1f}" font-family="DejaVu Sans, sans-serif" font-size="6.8" font-weight="bold" fill="{c_temp}" stroke="#713f12" stroke-width="0.2" text-anchor="middle">8°C</text>',
         *extra_wave_svg,
         f'    <path d="{border_d}" fill="none" stroke="{c_border}" stroke-width="2.3" stroke-opacity="0.92" stroke-linejoin="round" />',
         f'    <text x="{VIEW_HALF:.1f}" y="74.2" font-family="DejaVu Sans, sans-serif" font-size="2.3" fill="#475569" text-anchor="middle">{footer_text}</text>',
