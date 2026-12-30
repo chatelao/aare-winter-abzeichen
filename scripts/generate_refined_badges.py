@@ -102,25 +102,26 @@ def polyline_satin_column_d(
     total_len = cum[-1] or 1.0
 
     rungs: list[str] = []
-    for k in range(max(1, n_rungs)):
-        target = total_len * (k + 0.5) / max(1, n_rungs)
-        seg_i = 0
-        while seg_i < n - 2 and cum[seg_i + 1] < target:
-            seg_i += 1
-        seg_len = (cum[seg_i + 1] - cum[seg_i]) or 1.0
-        t = max(0.0, min(1.0, (target - cum[seg_i]) / seg_len))
-        cx = pts[seg_i][0] + t * (pts[seg_i + 1][0] - pts[seg_i][0])
-        cy = pts[seg_i][1] + t * (pts[seg_i + 1][1] - pts[seg_i][1])
-        w = widths[seg_i] + t * (widths[seg_i + 1] - widths[seg_i])
-        dx = pts[seg_i + 1][0] - pts[seg_i][0]
-        dy = pts[seg_i + 1][1] - pts[seg_i][1]
-        L = math.hypot(dx, dy) or 1.0
-        nx, ny = -dy / L, dx / L
-        over = 0.32
-        rungs.append(
-            f"M {cx + (w + over) * nx:.2f},{cy + (w + over) * ny:.2f} "
-            f"L {cx - (w + over) * nx:.2f},{cy - (w + over) * ny:.2f}"
-        )
+    if n_rungs > 0:
+        for k in range(n_rungs):
+            target = total_len * (k + 0.5) / n_rungs
+            seg_i = 0
+            while seg_i < n - 2 and cum[seg_i + 1] < target:
+                seg_i += 1
+            seg_len = (cum[seg_i + 1] - cum[seg_i]) or 1.0
+            t = max(0.0, min(1.0, (target - cum[seg_i]) / seg_len))
+            cx = pts[seg_i][0] + t * (pts[seg_i + 1][0] - pts[seg_i][0])
+            cy = pts[seg_i][1] + t * (pts[seg_i + 1][1] - pts[seg_i][1])
+            w = widths[seg_i] + t * (widths[seg_i + 1] - widths[seg_i])
+            dx = pts[seg_i + 1][0] - pts[seg_i][0]
+            dy = pts[seg_i + 1][1] - pts[seg_i][1]
+            L = math.hypot(dx, dy) or 1.0
+            nx, ny = -dy / L, dx / L
+            over = 0.32
+            rungs.append(
+                f"M {cx + (w + over) * nx:.2f},{cy + (w + over) * ny:.2f} "
+                f"L {cx - (w + over) * nx:.2f},{cy - (w + over) * ny:.2f}"
+            )
 
     return " ".join([d_left, d_right] + rungs)
 
@@ -712,13 +713,19 @@ def extract_badge_spec(badge: dict) -> dict:
     if slug == "04-fischotter":
         pom = (46.85, 22.90, 1.70, 1.52)
         pom_excl = ellipse_mask(h, w, to_px, pom[0], pom[1], pom[2] + 0.45, pom[3] + 0.35)
-        m_clean = cv2.bitwise_and(motif_mask, cv2.bitwise_not(pom_excl))
+        # Exclude messy raster muzzle ring, whiskers, smile, and throat line — replaced with crisp vector satins/strokes
+        muzzle_excl = poly([
+            (44.8, 41.0), (47.2, 38.2), (48.6, 33.8), (52.4, 32.1),
+            (54.8, 32.0), (55.8, 32.2), (57.3, 32.4), (58.8, 32.0),
+            (58.8, 38.2), (47.2, 41.4),
+        ])
+        m_clean = cv2.bitwise_and(motif_mask, cv2.bitwise_not(cv2.bitwise_or(pom_excl, muzzle_excl)))
 
         r_dome = poly([(43.2, 24.4), (52.0, 23.2), (53.2, 26.8), (43.5, 28.2)])
-        r_cuff = poly([(43.5, 28.2), (53.4, 26.6), (54.0, 29.8), (44.0, 31.4)])
+        r_cuff = poly([(43.5, 28.2), (53.4, 26.6), (53.7, 28.6), (44.0, 30.2)])
         r_head = poly([
-            (44.5, 29.8), (59.0, 28.8), (59.0, 40.0), (50.0, 40.5),
-            (46.2, 38.2), (44.5, 34.5),
+            (44.0, 30.2), (53.7, 28.6), (59.0, 28.8), (59.0, 34.0),
+            (52.0, 34.0), (47.5, 34.8), (44.5, 34.5),
         ])
         r_front_legs = poly([
             (37.2, 36.2), (46.2, 34.8), (50.5, 39.5), (50.5, 47.2),
@@ -739,6 +746,13 @@ def extract_badge_spec(badge: dict) -> dict:
             ],
             overlap_px=2,
         )
+
+        # Carve crystal-clear open turquoise eye oval & C-shaped ear highlight into head mask
+        eye_cut = ellipse_mask(h, w, to_px, 52.95, 30.85, 1.42, 0.98)
+        ear_outer = ellipse_mask(h, w, to_px, 47.90, 30.40, 0.95, 0.78)
+        ear_inner = ellipse_mask(h, w, to_px, 48.35, 30.50, 0.62, 0.52)
+        ear_cut = cv2.bitwise_and(ear_outer, cv2.bitwise_not(ear_inner))
+        head_clean = cv2.bitwise_and(parts["head"], cv2.bitwise_not(cv2.bitwise_or(eye_cut, ear_cut)))
 
         beanie_dome = mask_to_svg_paths(parts["dome"], to_mm, min_area=40, eps_px=1.05, min_hole_area=28)
         beanie_cuff = mask_to_svg_paths(parts["cuff"], to_mm, min_area=35, eps_px=1.0, min_hole_area=22)
@@ -792,20 +806,55 @@ def extract_badge_spec(badge: dict) -> dict:
             },
             {
                 "id": "kopf_schnauze",
-                "label": "Kopf & Schnauze (12°)",
+                "label": "Kopf, Ohr & Nase (12°)",
                 "angle": 12,
                 "underlay_angle": 102,
                 "row_spacing": 0.26,
                 "max_stitch_length": 3.20,
-                "expand_mm": 0.12,
+                "expand_mm": 0.0,
                 "underlay": True,
                 "underlay_spacing": 1.15,
                 "underlay_inset": 0.40,
                 "z_color": "#7dd3fc",
                 "is_guided": False,
-                "paths": mask_to_svg_paths(parts["head"], to_mm, min_area=60, eps_px=1.15, min_hole_area=25),
+                "paths": mask_to_svg_paths(head_clean, to_mm, min_area=60, eps_px=0.90, min_hole_area=10),
             },
         ]
+
+        # Crisp vector facial features matching original.png:
+        # 1) Eye pupil as smooth 2-rail vertical satin dot centered in open turquoise eye oval
+        pupil_d = (
+            "M 52.38,30.85 L 52.58,30.45 L 52.95,30.30 L 53.32,30.45 L 53.52,30.85 "
+            "M 52.38,30.85 L 52.58,31.25 L 52.95,31.40 L 53.32,31.25 L 53.52,30.85"
+        )
+        # 2) Muzzle oval outline around open turquoise snout
+        muzzle_d = polyline_satin_column_d(
+            [
+                (54.25, 31.85), (53.40, 32.45), (53.15, 33.25), (53.75, 33.95),
+                (54.85, 34.25), (56.15, 34.05), (57.30, 33.55), (57.90, 32.80),
+                (57.70, 32.05), (56.85, 31.75),
+            ],
+            half_w=[0.40, 0.42, 0.42, 0.42, 0.44, 0.44, 0.44, 0.45, 0.44, 0.42],
+            n_rungs=0,
+        )
+        # 3) Graceful throat/chest line sweeping from smile down to front chest
+        throat_d = polyline_satin_column_d(
+            [
+                (52.10, 35.10), (50.80, 35.80), (49.40, 37.00),
+                (47.90, 38.45), (46.35, 39.75), (44.80, 40.45),
+            ],
+            half_w=[0.44, 0.46, 0.46, 0.46, 0.44, 0.42],
+            n_rungs=0,
+        )
+        # 4) Friendly smile / lower lip arc under muzzle
+        smile_d = polyline_satin_column_d(
+            [
+                (49.15, 34.35), (50.35, 34.95), (52.00, 35.15),
+                (54.15, 35.05), (55.85, 34.60), (56.95, 33.90),
+            ],
+            half_w=[0.32, 0.42, 0.45, 0.45, 0.43, 0.38],
+            n_rungs=0,
+        )
 
         return {
             "biber_style": True,
@@ -817,20 +866,63 @@ def extract_badge_spec(badge: dict) -> dict:
             "beanie_cuff_angle": -72,
             "pre_satins": [],
             "body_segments": [s for s in body_segments if s["paths"]],
-            "post_satins": [],
+            "post_satins": [
+                {
+                    "id": f"{slug}_03_auge_pupille",
+                    "label": "Auge (Pupille, 2-Rail-Satin)",
+                    "d": pupil_d,
+                    "spacing": 0.32,
+                    "pull": 0.0,
+                    "center_walk": False,
+                    "trim_after": True,
+                    "z_color": "#06b6d4",
+                },
+                {
+                    "id": f"{slug}_03_schnauze",
+                    "label": "Schnauzen-Kontur (2-Rail-Satin)",
+                    "d": muzzle_d,
+                    "spacing": 0.38,
+                    "pull": 0.02,
+                    "center_walk": False,
+                    "trim_after": True,
+                    "z_color": "#22d3ee",
+                },
+                {
+                    "id": f"{slug}_03_kinn_hals",
+                    "label": "Halskontur (2-Rail-Satin)",
+                    "d": throat_d,
+                    "spacing": 0.38,
+                    "pull": 0.02,
+                    "center_walk": False,
+                    "trim_after": False,
+                    "z_color": "#22d3ee",
+                },
+                {
+                    "id": f"{slug}_03_laecheln",
+                    "label": "Lächeln & Kinn (2-Rail-Satin)",
+                    "d": smile_d,
+                    "spacing": 0.38,
+                    "pull": 0.02,
+                    "center_walk": False,
+                    "trim_after": True,
+                    "z_color": "#22d3ee",
+                },
+            ],
             "post_strokes": [
                 {
                     "id": f"{slug}_03_schnurrhaare",
-                    "label": "Schnurrhaare (3-fach Bean-Stitch)",
-                    "d": "M 50.8,34.7 L 52.4,35.6 L 51.5,37.4 L 52.4,35.6 L 53.5,35.7 L 53.4,37.5",
-                    "z_color": "#22d3ee",
+                    "label": "Schnurrhaare (2-fach Laufstich)",
+                    "d": "M 54.2,32.7 L 51.1,34.4 L 54.2,32.7 L 54.5,33.1 L 51.7,36.6 L 54.5,33.1 L 54.9,33.5 L 53.6,36.6",
+                    "running_stitch_length": 1.1,
+                    "bean_repeats": 0,
+                    "z_color": "#67e8f9",
                 }
             ],
             "temp_label_pos": (35.8, 20.6),
             "subtitle": "Organisches Fell (Stagger 3.7 + Jitter) · 0,26 mm",
             "legend_rows": [
                 ("#0284c7", "#082f49", "01 Körper & Schwanz", "Durchgehend Tatami -38° · Random-Split"),
-                ("#0ea5e9", "#082f49", "02 Beine, Kopf & Bart", "Hinten -30° · Vorne -68° · Bean-Bart"),
+                ("#0ea5e9", "#082f49", "02 Beine, Kopf & Gesicht", "Auge, Schnauze & Lächeln als Satin"),
                 ("#a78bfa", "#3b0764", "04 Mütze & Bommel", "Rippen 0,28 mm · Bommel Ø 0,9 mm"),
             ],
         }
@@ -1349,6 +1441,8 @@ def build_refined_abzeichen_svg(badge: dict, spec: dict) -> str:
             '  <g id="layer_03_detail_satin" inkscape:groupmode="layer" inkscape:label="03 Detail-Elemente">',
         ]
         for ps in spec["post_satins"]:
+            cw = "True" if ps.get("center_walk", True) else "False"
+            ta = '          inkstitch:trim_after="True" />' if ps.get("trim_after", True) else '          />'
             lines += [
                 f'    <path id="{ps["id"]}"',
                 f'          d="{ps["d"]}"',
@@ -1356,17 +1450,19 @@ def build_refined_abzeichen_svg(badge: dict, spec: dict) -> str:
                 '          inkstitch:satin_column="True"',
                 f'          inkstitch:zigzag_spacing_mm="{ps["spacing"]:.2f}"',
                 f'          inkstitch:pull_compensation_mm="{ps["pull"]:.2f}"',
-                '          inkstitch:center_walk_underlay="True"',
-                '          inkstitch:trim_after="True" />',
+                f'          inkstitch:center_walk_underlay="{cw}"',
+                ta,
             ]
         for st in spec.get("post_strokes", []):
+            rlen = st.get("running_stitch_length", 1.0)
+            brep = st.get("bean_repeats", 1)
             lines += [
                 f'    <path id="{st["id"]}"',
                 f'          d="{st["d"]}"',
                 f'          style="fill:none;stroke:{motif_c};stroke-width:0.42;stroke-linecap:round"',
                 '          inkstitch:stroke_method="running_stitch"',
-                '          inkstitch:running_stitch_length_mm="1.0"',
-                '          inkstitch:bean_stitch_repeats="1"',
+                f'          inkstitch:running_stitch_length_mm="{rlen:.1f}"',
+                f'          inkstitch:bean_stitch_repeats="{brep}"',
                 '          inkstitch:trim_after="True" />',
             ]
         lines += ["  </g>", ""]
