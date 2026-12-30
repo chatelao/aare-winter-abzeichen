@@ -315,52 +315,91 @@ def build_circular_satin_border_d(
     )
 
 
+def _sample_cubic_pts(
+    p0: tuple[float, float],
+    p1: tuple[float, float],
+    p2: tuple[float, float],
+    p3: tuple[float, float],
+    steps: int,
+    include_start: bool = False,
+) -> list[tuple[float, float]]:
+    pts: list[tuple[float, float]] = []
+    start_i = 0 if include_start else 1
+    for i in range(start_i, steps + 1):
+        t = i / steps
+        mt = 1.0 - t
+        x = mt**3 * p0[0] + 3 * mt**2 * t * p1[0] + 3 * mt * t**2 * p2[0] + t**3 * p3[0]
+        y = mt**3 * p0[1] + 3 * mt**2 * t * p1[1] + 3 * mt * t**2 * p2[1] + t**3 * p3[1]
+        pts.append((x, y))
+    return pts
+
+
 def build_austrian_triple_wave_satin_d(
     cx: float = VIEW_HALF,
     cy: float = VIEW_HALF,
     border_r: float = 29.8,
     y_trough: float = 57.2,
-    amp_y: float = 3.8,
-    skew_x: float = 0.75,
-    steps: int = 96,
+    amp_y: float = 4.3,
+    steps_per_half: int = 16,
 ) -> tuple[str, str]:
-    """Single continuous 2-rail satin triple wave flowing smoothly from rim to rim.
+    """Single continuous 2-rail satin triple wave flowing rim-to-rim with softly breaking crests.
 
-    Soft Gerstner-like rolling wave with 3 graceful crests and smooth U-shaped troughs,
-    anchored directly into the circular Kettelrand on both left and right edges.
+    Combines graceful, smooth curves with unmistakable left-curling breaking wave crests
+    inspired by Austrian swimming badges, anchored directly into both sides of the Kettelrand.
     """
     dy_end = y_trough - cy
     half_span = math.sqrt(max(1.0, border_r**2 - dy_end**2))
-    x0 = cx - half_span
-    span = 2.0 * half_span
-
-    center_pts: list[tuple[float, float]] = []
-    half_ws: list[float] = []
-    for i in range(steps + 1):
-        u = i / steps
-        theta = 6.0 * math.pi * u  # 3 full wave cycles from trough -> 3 crests -> trough
-        crest_factor = 0.5 * (1.0 - math.cos(theta))  # 0 at troughs, 1 at crests
-        # Slight center boost so the middle wave harmonizes with the circular frame
-        env = 0.94 + 0.08 * math.sin(math.pi * u)
-        x = x0 + span * u - skew_x * math.sin(theta) * math.sin(math.pi * u)
-        y = y_trough - amp_y * env * crest_factor
-        center_pts.append((x, y))
-        # Smooth calligraphic swell: 1.50 mm in troughs -> 2.25 mm at softly rounded crests
-        half_ws.append(0.75 + 0.375 * crest_factor)
+    x_start = cx - half_span
+    period = (2.0 * half_span) / 3.0
 
     upper_pts: list[tuple[float, float]] = []
     lower_pts: list[tuple[float, float]] = []
-    n = len(center_pts)
-    for i in range(n):
-        p_prev = center_pts[max(0, i - 1)]
-        p_next = center_pts[min(n - 1, i + 1)]
-        tx, ty = p_next[0] - p_prev[0], p_next[1] - p_prev[1]
-        L = math.hypot(tx, ty) or 1.0
-        # Normal pointing upward-left (since tangent points right)
-        nx, ny = ty / L, -tx / L
-        w = half_ws[i]
-        upper_pts.append((center_pts[i][0] + w * nx, center_pts[i][1] + w * ny))
-        lower_pts.append((center_pts[i][0] - w * nx, center_pts[i][1] - w * ny))
+    trough_half_w = 0.68
+
+    for k in range(3):
+        xa = x_start + k * period
+        xb = xa + period
+        # Center crest slightly prouder (+0.35 mm) for circular harmony
+        h_crest = amp_y + (0.35 if k == 1 else 0.0)
+        y_top = y_trough - trough_half_w
+        y_bot = y_trough + trough_half_w
+        y_crest = y_trough - h_crest
+
+        x_crest = xa + 0.42 * period
+        x_lo = xa + 0.52 * period
+        y_lo = y_crest + 2.30
+
+        # Front half: smooth concave sweep curling left into softly breaking crest
+        u1 = (
+            (xa, y_top),
+            (xa + 0.28 * period, y_top),
+            (xa + 0.56 * period, y_trough - 2.45),
+            (x_crest, y_crest),
+        )
+        l1 = (
+            (xa, y_bot),
+            (xa + 0.26 * period, y_bot + 0.10),
+            (xa + 0.45 * period, y_trough - 0.15),
+            (x_lo, y_lo),
+        )
+        # Back half: smooth convex shoulder gliding down into the next trough
+        u2 = (
+            (x_crest, y_crest),
+            (xa + 0.65 * period, y_crest + 0.30),
+            (xa + 0.75 * period, y_top),
+            (xb, y_top),
+        )
+        l2 = (
+            (x_lo, y_lo),
+            (xa + 0.65 * period, y_lo + 0.55),
+            (xa + 0.77 * period, y_bot + 0.10),
+            (xb, y_bot),
+        )
+
+        upper_pts.extend(_sample_cubic_pts(*u1, steps=steps_per_half, include_start=(k == 0)))
+        lower_pts.extend(_sample_cubic_pts(*l1, steps=steps_per_half, include_start=(k == 0)))
+        upper_pts.extend(_sample_cubic_pts(*u2, steps=steps_per_half, include_start=False))
+        lower_pts.extend(_sample_cubic_pts(*l2, steps=steps_per_half, include_start=False))
 
     d_up = "M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in upper_pts)
     d_lo = "M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in lower_pts)
@@ -760,7 +799,7 @@ def build_abzeichen_svg(badge: dict, zones: dict, variant: str = "diamond") -> s
     if is_round:
         outer_d = circle_path_d(VIEW_HALF, VIEW_HALF, 30.0)
         border_satin_d = build_circular_satin_border_d(VIEW_HALF, VIEW_HALF, radius=29.8, half_w=1.20, steps=96)
-        wave_satin_d, _ = build_austrian_triple_wave_satin_d(border_r=29.8, y_trough=57.2, amp_y=3.8)
+        wave_satin_d, _ = build_austrian_triple_wave_satin_d(border_r=29.8, y_trough=57.2, amp_y=4.3)
         desc_text = (
             f"Kreisrundes Abzeichen (Ø 62,0 mm) auf dunkelblauem Twill ({base_c}), 0 Farbwechsel, "
             f"1 Garnfarbe ({motif_c}). Gleicher Biber + 8°C Emblem sowie eine weiche, von Rand zu Rand "
@@ -1055,7 +1094,7 @@ def build_zonierung_svg(badge: dict, zones: dict, variant: str = "diamond") -> s
     if is_round:
         outer_d = circle_path_d(VIEW_HALF, VIEW_HALF, 30.0)
         border_d = circle_path_d(VIEW_HALF, VIEW_HALF, 29.8)
-        _, wave_outline_d = build_austrian_triple_wave_satin_d(border_r=29.8, y_trough=57.2, amp_y=3.8)
+        _, wave_outline_d = build_austrian_triple_wave_satin_d(border_r=29.8, y_trough=57.2, amp_y=4.3)
     else:
         outer_d = rounded_diamond_path(DIAMOND_SIDE_MM, CORNER_RADIUS_MM)
         border_d = rounded_diamond_path(DIAMOND_SIDE_MM - 0.5, CORNER_RADIUS_MM)
