@@ -1712,7 +1712,7 @@ def main() -> int:
     data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
     for badge in data["badges"]:
         slug = badge["slug"]
-        if slug == "08-biber":
+        if slug in ("08-biber", "08-biber-rund"):
             continue
         spec = extract_badge_spec(badge)
         bdir = BADGES_DIR / slug

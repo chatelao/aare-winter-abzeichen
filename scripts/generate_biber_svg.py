@@ -272,6 +272,115 @@ def build_temp_8c_satin_columns() -> list[tuple[str, str, str]]:
     ]
 
 
+def translate_svg_d(d: str, dx: float = 0.0, dy: float = 0.0) -> str:
+    """Translate all absolute x,y coordinate pairs in an SVG path d-string."""
+    if dx == 0.0 and dy == 0.0:
+        return d
+    out: list[str] = []
+    for tok in d.split():
+        if "," in tok and tok[0] not in "MLCQAZmlcqaz":
+            xs, ys = tok.split(",", 1)
+            out.append(f"{float(xs) + dx:.2f},{float(ys) + dy:.2f}")
+        else:
+            out.append(tok)
+    return " ".join(out)
+
+
+def circle_path_d(cx: float, cy: float, r: float, steps: int = 96) -> str:
+    """Closed polygon approximation of a circle for twill base / zonierung."""
+    pts = [
+        (cx + r * math.cos(2.0 * math.pi * i / steps), cy + r * math.sin(2.0 * math.pi * i / steps))
+        for i in range(steps)
+    ]
+    return "M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in pts) + " Z"
+
+
+def build_circular_satin_border_d(
+    cx: float = VIEW_HALF,
+    cy: float = VIEW_HALF,
+    radius: float = 33.2,
+    half_w: float = 1.20,
+    steps: int = 96,
+) -> str:
+    """1-to-1 paired open circular 2-rail satin border (0 rungs, uniform radial stitching)."""
+    return paired_open_arc_satin_d(
+        cx=cx,
+        cy=cy,
+        rx=radius,
+        ry=radius,
+        half_w=half_w,
+        start_deg=90.0,
+        end_deg=450.0,
+        steps=steps,
+    )
+
+
+def _sample_cubic(
+    p0: tuple[float, float],
+    p1: tuple[float, float],
+    p2: tuple[float, float],
+    p3: tuple[float, float],
+    steps: int,
+    include_start: bool = False,
+) -> list[tuple[float, float]]:
+    pts: list[tuple[float, float]] = []
+    start_i = 0 if include_start else 1
+    for i in range(start_i, steps + 1):
+        t = i / steps
+        mt = 1.0 - t
+        x = mt**3 * p0[0] + 3 * mt**2 * t * p1[0] + 3 * mt * t**2 * p2[0] + t**3 * p3[0]
+        y = mt**3 * p0[1] + 3 * mt**2 * t * p1[1] + 3 * mt * t**2 * p2[1] + t**3 * p3[1]
+        pts.append((x, y))
+    return pts
+
+
+def build_austrian_triple_wave_satin_d() -> tuple[str, str]:
+    """Single continuous 2-rail satin triple wave inspired by Austrian swimming badges.
+
+    Returns (satin_rails_d, preview_outline_d) where satin_rails_d has 1-to-1 paired
+    upper/lower rails (0 rungs) and three curling breaking-wave crests.
+    """
+    upper_segs = [
+        # Left lead-in -> Crest 1 (curling slightly left)
+        ((15.0, 56.6), (18.4, 57.0), (23.0, 54.6), (21.6, 51.6)),
+        # Crest 1 -> Trough 1
+        ((21.6, 51.6), (24.6, 52.0), (25.2, 56.4), (29.0, 56.6)),
+        # Trough 1 -> Crest 2 (center crest slightly prouder)
+        ((29.0, 56.6), (32.0, 56.6), (35.8, 54.2), (34.4, 51.1)),
+        # Crest 2 -> Trough 2
+        ((34.4, 51.1), (37.4, 51.5), (38.0, 56.4), (41.8, 56.6)),
+        # Trough 2 -> Crest 3
+        ((41.8, 56.6), (44.8, 56.6), (48.6, 54.6), (47.2, 51.6)),
+        # Crest 3 -> Right tail
+        ((47.2, 51.6), (50.2, 52.0), (51.4, 56.4), (57.0, 56.6)),
+    ]
+    lower_segs = [
+        # Left lead-in -> under Crest 1
+        ((15.0, 57.3), (18.6, 58.6), (22.4, 57.4), (23.2, 54.2)),
+        # under Crest 1 -> under Trough 1
+        ((23.2, 54.2), (25.2, 55.4), (26.4, 58.1), (29.0, 58.1)),
+        # under Trough 1 -> under Crest 2
+        ((29.0, 58.1), (32.0, 58.2), (35.2, 57.1), (36.0, 53.9)),
+        # under Crest 2 -> under Trough 2
+        ((36.0, 53.9), (38.0, 55.2), (39.2, 58.1), (41.8, 58.1)),
+        # under Trough 2 -> under Crest 3
+        ((41.8, 58.1), (44.8, 58.2), (48.0, 57.4), (48.8, 54.2)),
+        # under Crest 3 -> Right tail
+        ((48.8, 54.2), (51.0, 55.6), (53.2, 58.1), (57.0, 57.3)),
+    ]
+    upper_pts: list[tuple[float, float]] = []
+    lower_pts: list[tuple[float, float]] = []
+    for idx, (us, ls) in enumerate(zip(upper_segs, lower_segs)):
+        upper_pts.extend(_sample_cubic(*us, steps=12, include_start=(idx == 0)))
+        lower_pts.extend(_sample_cubic(*ls, steps=12, include_start=(idx == 0)))
+
+    d_up = "M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in upper_pts)
+    d_lo = "M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in lower_pts)
+    outline_pts = upper_pts + list(reversed(lower_pts))
+    outline_d = "M " + " L ".join(f"{x:.2f},{y:.2f}" for x, y in outline_pts) + " Z"
+    return f"{d_up} {d_lo}", outline_d
+
+
 def build_tail_satin_rim_and_lattice(tail_mask: np.ndarray, to_mm, to_px) -> tuple[str, list[str], list[tuple[float, float]]]:
     """Build a smooth 2-rail satin outer rim for the paddle tail and crisp clipped diagonal lattice bars.
 
@@ -651,11 +760,32 @@ def extract_biber_zones(badge: dict) -> dict:
     }
 
 
-def build_abzeichen_svg(badge: dict, zones: dict) -> str:
+def build_abzeichen_svg(badge: dict, zones: dict, variant: str = "diamond") -> str:
+    is_round = variant == "round"
+    slug = badge["slug"]
+    dy = -3.0 if is_round else 0.0
+    tr = (lambda d: translate_svg_d(d, 0.0, dy)) if is_round else (lambda d: d)
+
     base_c = badge["base_color"]
     motif_c = badge["motif_color"]
-    outer_d = rounded_diamond_path(DIAMOND_SIDE_MM, CORNER_RADIUS_MM)
-    border_satin_d = build_diamond_satin_border_d(DIAMOND_SIDE_MM, CORNER_RADIUS_MM, width_mm=2.3)
+    if is_round:
+        outer_d = circle_path_d(VIEW_HALF, VIEW_HALF, 33.4)
+        border_satin_d = build_circular_satin_border_d(VIEW_HALF, VIEW_HALF, radius=33.2, half_w=1.20, steps=96)
+        wave_satin_d, _ = build_austrian_triple_wave_satin_d()
+        desc_text = (
+            f"Kreisrundes Abzeichen (Ø 68,8 mm) auf dunkelblauem Twill ({base_c}), 0 Farbwechsel, "
+            f"1 Garnfarbe ({motif_c}). Gleicher Biber + 8°C Emblem sowie eine durchgehende "
+            f"Dreifachwelle als einzelne 2-Rail-Satinsäule."
+        )
+    else:
+        outer_d = rounded_diamond_path(DIAMOND_SIDE_MM, CORNER_RADIUS_MM)
+        border_satin_d = build_diamond_satin_border_d(DIAMOND_SIDE_MM, CORNER_RADIUS_MM, width_mm=2.3)
+        wave_satin_d = ""
+        desc_text = (
+            f"50,0 x 50,0 mm Raute auf dunkelblauem Twill ({base_c}), 0 Farbwechsel, 1 Garnfarbe ({motif_c}). "
+            f"Rücken & Hinterschenkel nahtlos als Guided Fill (Parallel Offset, Underlay +55°, Stagger 3.7); "
+            f"Kopf (15°) & Pfote (8°) als Tatami entlang der Fellfalten."
+        )
     temp_cols = build_temp_8c_satin_columns()
 
     lines = [
@@ -666,7 +796,7 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
         f'     width="{CANVAS_MM:.1f}mm" height="{CANVAS_MM:.1f}mm"',
         f'     viewBox="0 0 {CANVAS_MM:.1f} {CANVAS_MM:.1f}">',
         f'  <title>{html.escape("Aare-Winterabzeichen " + badge["title"] + " (Ink/Stitch)")}</title>',
-        f'  <desc>{html.escape(f"50,0 x 50,0 mm Raute auf dunkelblauem Twill ({base_c}), 0 Farbwechsel, 1 Garnfarbe ({motif_c}). Rücken & Hinterschenkel nahtlos als Guided Fill (Parallel Offset, Underlay +55°, Stagger 3.7); Kopf (15°) & Pfote (8°) als Tatami entlang der Fellfalten.")}</desc>',
+        f'  <desc>{html.escape(desc_text)}</desc>',
         "  <metadata>",
         "    <inkstitch:inkstitch_svg_version>4</inkstitch:inkstitch_svg_version>",
         "  </metadata>",
@@ -679,7 +809,7 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
         "",
         '  <!-- Referenz-Trägerstoff: Dunkelblauer Twill (nicht gestickt) -->',
         '  <g id="layer_00_twill_stoff" inkscape:groupmode="layer" inkscape:label="00 Twill-Trägerstoff (nicht gestickt)">',
-        '    <path id="08-biber_00_twill"',
+        f'    <path id="{slug}_00_twill"',
         f'          d="{outer_d}"',
         f'          style="fill:{base_c};stroke:none"',
         '          inkstitch:ignore_object="True" />',
@@ -692,8 +822,8 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
     for idx, ld in enumerate(zones["tail_lattice_d"], start=1):
         trim_attr = '          inkstitch:trim_after="True" />' if idx == n_lat else '          />'
         lines += [
-            f'    <path id="08-biber_03_lat_{idx}"',
-            f'          d="{ld}"',
+            f'    <path id="{slug}_03_lat_{idx}"',
+            f'          d="{tr(ld)}"',
             f'          style="fill:none;stroke:{motif_c};stroke-width:0.45;stroke-linecap:round"',
             '          inkstitch:stroke_method="running_stitch"',
             '          inkstitch:running_stitch_length_mm="1.4"',
@@ -705,8 +835,8 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
         "",
         '  <!-- Zone 01b: Kellen-Rand (geschlossene 2-Rail-Satinsäule, 0,98 mm breit, Stiche senkrecht zum Rand) -->',
         '  <g id="layer_03_biberschwanz_rand" inkscape:groupmode="layer" inkscape:label="01b Kelle Rand (Satin)">',
-        '    <path id="08-biber_03_tail_rim"',
-        f'          d="{zones["tail_rim_d"]}"',
+        f'    <path id="{slug}_03_tail_rim"',
+        f'          d="{tr(zones["tail_rim_d"])}"',
         f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
         '          inkstitch:satin_column="True"',
         '          inkstitch:zigzag_spacing_mm="0.38"',
@@ -719,7 +849,6 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
         '  <g id="layer_01_biber_koerper" inkscape:groupmode="layer" inkscape:label="02 Biberkörper (Guided Fill + Tatami, Stagger 3.7)">',
     ]
 
-    guide_curve_d = "M 28.0,31.8 C 34.5,33.5 39.8,37.8 42.6,47.2"
     for seg_i, seg in enumerate(zones["body_segments"]):
         seg_id = seg["id"]
         seg_angle = seg["angle"]
@@ -734,13 +863,12 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
             area_mm2 = areas_mm2[idx - 1]
             use_underlay = area_mm2 >= 5.0
             is_last_in_zone = (is_last_seg or seg_id == "kopf") and (idx == n_paths)
-            trim_suffix = '            inkstitch:trim_after="True" />' if is_last_in_zone else '            />'
             trim_suffix_flat = '          inkstitch:trim_after="True" />' if is_last_in_zone else '          />'
 
             if is_guided and idx == main_idx:
                 lines += [
-                    f'    <path id="08-biber_01_{seg_id}_{idx}"',
-                    f'          d="{d}"',
+                    f'    <path id="{slug}_01_{seg_id}_{idx}"',
+                    f'          d="{tr(d)}"',
                     f'          style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
                     '          inkstitch:fill_method="auto_fill"',
                     f'          inkstitch:angle="{seg_angle}"',
@@ -760,8 +888,8 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
                 ]
             else:
                 lines += [
-                    f'    <path id="08-biber_01_{seg_id}_{idx}"',
-                    f'          d="{d}"',
+                    f'    <path id="{slug}_01_{seg_id}_{idx}"',
+                    f'          d="{tr(d)}"',
                     f'          style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
                     '          inkstitch:fill_method="auto_fill"',
                     f'          inkstitch:angle="{seg_angle}"',
@@ -792,11 +920,11 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
     # Right tooth: x ~ 17.64..18.63, y ~ 35.40..37.03 (clean 0.50 mm gap between teeth, clear of chin)
     tooth_satins = [
         (
-            "08-biber_02_tooth_1",
+            f"{slug}_02_tooth_1",
             "M 16.18,35.15 L 16.43,36.95 M 17.08,35.10 L 17.31,36.90",
         ),
         (
-            "08-biber_02_tooth_2",
+            f"{slug}_02_tooth_2",
             "M 17.64,35.40 L 17.76,37.03 M 18.52,35.38 L 18.63,37.00",
         ),
     ]
@@ -807,7 +935,7 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
     for tid, td in tooth_satins:
         lines += [
             f'    <path id="{tid}"',
-            f'          d="{td}"',
+            f'          d="{tr(td)}"',
             f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
             '          inkstitch:satin_column="True"',
             '          inkstitch:zigzag_spacing_mm="0.34"',
@@ -827,8 +955,8 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
     for idx, d in enumerate(zones["beanie_cuff"], start=1):
         trim_attr = '          inkstitch:trim_after="True" />' if idx == n_cuff else '          />'
         lines += [
-            f'    <path id="08-biber_04_cuff_{idx}"',
-            f'          d="{d}"',
+            f'    <path id="{slug}_04_cuff_{idx}"',
+            f'          d="{tr(d)}"',
             f'          style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
             '          inkstitch:fill_method="auto_fill"',
             '          inkstitch:angle="82"',
@@ -838,8 +966,8 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
         ]
     for idx, d in enumerate(zones["beanie_dome"], start=1):
         lines += [
-            f'    <path id="08-biber_04_dome_{idx}"',
-            f'          d="{d}"',
+            f'    <path id="{slug}_04_dome_{idx}"',
+            f'          d="{tr(d)}"',
             f'          style="fill:{motif_c};fill-rule:evenodd;stroke:none"',
             '          inkstitch:fill_method="auto_fill"',
             '          inkstitch:angle="0"',
@@ -850,8 +978,8 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
             '          inkstitch:trim_after="True" />',
         ]
     lines += [
-        '    <path id="08-biber_04_pompom_radial"',
-        f'          d="{zones["pompom_d"]}"',
+        f'    <path id="{slug}_04_pompom_radial"',
+        f'          d="{tr(zones["pompom_d"])}"',
         f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
         '          inkstitch:satin_column="True"',
         '          inkstitch:zigzag_spacing_mm="0.38"',
@@ -870,11 +998,12 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
         '  <g id="layer_05_temperatur" inkscape:groupmode="layer" inkscape:label="05 Temperatur 8°C (Satin)">',
     ]
     for tid, td, kind in temp_cols:
+        out_tid = tid.replace("08-biber_", f"{slug}_")
         pull_c = "0.0" if kind == "satin_deg" else "0.04"
         spacing = "0.40" if kind == "satin_deg" else "0.38"
         lines += [
-            f'    <path id="{tid}"',
-            f'          d="{td}"',
+            f'    <path id="{out_tid}"',
+            f'          d="{tr(td)}"',
             f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
             '          inkstitch:satin_column="True"',
             f'          inkstitch:zigzag_spacing_mm="{spacing}"',
@@ -885,11 +1014,34 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
     lines.append("  </g>")
     lines.append("")
 
-    # Zone 06: Genuine 2-Rail Satin Merrowed-Edge Diamond Border (2.3 mm, fixed corner rungs)
+    if is_round:
+        lines += [
+            '  <!-- Zone 05b: Dreifachwelle unter dem Biber (einzelne 2-Rail-Satinsäule, inspiriert von österr. Schwimmabzeichen) -->',
+            '  <g id="layer_05b_dreifachwelle" inkscape:groupmode="layer" inkscape:label="05b Dreifachwelle (1 Satinstich)">',
+            f'    <path id="{slug}_05b_dreifachwelle"',
+            f'          d="{wave_satin_d}"',
+            f'          style="fill:none;stroke:{motif_c};stroke-width:0.25"',
+            '          inkstitch:satin_column="True"',
+            '          inkstitch:zigzag_spacing_mm="0.36"',
+            '          inkstitch:pull_compensation_mm="0.12"',
+            '          inkstitch:contour_underlay="True"',
+            '          inkstitch:center_walk_underlay="False"',
+            '          inkstitch:trim_after="True" />',
+            "  </g>",
+            "",
+        ]
+
+    # Zone 06: Genuine 2-Rail Satin Merrowed-Edge Border (Diamond or Circular)
+    border_label = "06 Kettelrand Kreis 2.4mm (2-Rail Satin)" if is_round else "06 Kettelrand 2.3mm (2-Rail Satin)"
+    border_comment = (
+        "  <!-- Zone 06: Kreisrunder Kettelrand als echte 2,4 mm 2-Rail-Satinsäule (gepaarte Rails, 0 Rungs) -->"
+        if is_round
+        else "  <!-- Zone 06: Kettelrand als echte 2,3 mm 2-Rail-Satinsäule (alle 8 Rungs kreuzen exakt) -->"
+    )
     lines += [
-        '  <!-- Zone 06: Kettelrand als echte 2,3 mm 2-Rail-Satinsäule (alle 8 Rungs kreuzen exakt) -->',
-        '  <g id="layer_06_kettelrand" inkscape:groupmode="layer" inkscape:label="06 Kettelrand 2.3mm (2-Rail Satin)">',
-        '    <path id="08-biber_06_kettelrand"',
+        border_comment,
+        f'  <g id="layer_06_kettelrand" inkscape:groupmode="layer" inkscape:label="{border_label}">',
+        f'    <path id="{slug}_06_kettelrand"',
         f'          d="{border_satin_d}"',
         f'          style="fill:none;stroke:{motif_c};stroke-width:0.3"',
         '          inkstitch:satin_column="True"',
@@ -905,9 +1057,19 @@ def build_abzeichen_svg(badge: dict, zones: dict) -> str:
     return "\n".join(lines)
 
 
-def build_zonierung_svg(badge: dict, zones: dict) -> str:
-    outer_d = rounded_diamond_path(DIAMOND_SIDE_MM, CORNER_RADIUS_MM)
-    border_d = rounded_diamond_path(DIAMOND_SIDE_MM - 0.5, CORNER_RADIUS_MM)
+def build_zonierung_svg(badge: dict, zones: dict, variant: str = "diamond") -> str:
+    is_round = variant == "round"
+    dy = -3.0 if is_round else 0.0
+    tr = (lambda d: translate_svg_d(d, 0.0, dy)) if is_round else (lambda d: d)
+
+    if is_round:
+        outer_d = circle_path_d(VIEW_HALF, VIEW_HALF, 33.4)
+        border_d = circle_path_d(VIEW_HALF, VIEW_HALF, 33.2)
+        _, wave_outline_d = build_austrian_triple_wave_satin_d()
+    else:
+        outer_d = rounded_diamond_path(DIAMOND_SIDE_MM, CORNER_RADIUS_MM)
+        border_d = rounded_diamond_path(DIAMOND_SIDE_MM - 0.5, CORNER_RADIUS_MM)
+        wave_outline_d = ""
     base_c = badge["base_color"]
 
     c_body = "#38bdf8"
@@ -915,6 +1077,7 @@ def build_zonierung_svg(badge: dict, zones: dict) -> str:
     c_hat = "#a78bfa"
     c_pom = "#e879f9"
     c_temp = "#facc15"
+    c_wave = "#06b6d4"
     c_border = "#f43f5e"
 
     seg_hatches = []
@@ -922,17 +1085,30 @@ def build_zonierung_svg(badge: dict, zones: dict) -> str:
     for seg in zones["body_segments"]:
         hid = f"h_{seg['id']}"
         seg_hatches.append(hatch_pattern_def(hid, "#082f49", seg["angle"], 1.7, 0.22))
-        sd = " ".join(seg["paths"])
+        sd = " ".join(tr(p) for p in seg["paths"])
         seg_paths_svg.append(
             f'    <path d="{sd}" fill="{seg["z_color"]}" fill-opacity="0.92" fill-rule="evenodd" stroke="#082f49" stroke-width="0.22" />'
         )
         seg_paths_svg.append(
             f'    <path d="{sd}" fill="url(#{hid})" fill-rule="evenodd" stroke="none" />'
         )
-    teeth_d = " ".join(zones["teeth"])
-    hat_d = " ".join(zones["beanie_cuff"] + zones["beanie_dome"])
-    tail_rim_outline = pts_to_closed_d(zones["tail_outer_pts"])
-    lat_d = " ".join(zones["tail_lattice_d"])
+    teeth_d = " ".join(tr(p) for p in zones["teeth"])
+    hat_d = " ".join(tr(p) for p in zones["beanie_cuff"] + zones["beanie_dome"])
+    tail_rim_outline = tr(pts_to_closed_d(zones["tail_outer_pts"]))
+    lat_d = " ".join(tr(p) for p in zones["tail_lattice_d"])
+
+    extra_wave_svg = (
+        [f'    <path d="{wave_outline_d}" fill="{c_wave}" fill-opacity="0.95" stroke="#082f49" stroke-width="0.24" />']
+        if is_round
+        else []
+    )
+    footer_text = (
+        "Ø 68,8 mm Kreis · 0 Farbwechsel (Twill + 1 Garn)"
+        if is_round
+        else "50,0 × 50,0 mm Raute · 0 Farbwechsel (Twill + 1 Garn)"
+    )
+    header_sub = "Rund · Dreifachwelle (Satin) · Stagger 3.7" if is_round else "Guided + Tatami · Stagger 3.7"
+    wave_legend_text = "2-Rail-Satin · 8°C + Dreifachwelle" if is_round else "2-Rail-Satin · Trim nach Zeichen"
 
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -951,22 +1127,21 @@ def build_zonierung_svg(badge: dict, zones: dict) -> str:
         f'    <path d="{outer_d}" fill="{base_c}" stroke="none" />',
         f'    <path d="{outer_d}" fill="url(#h_twill)" stroke="none" />',
         *seg_paths_svg,
-        '    <path d="M 28.0,31.8 C 34.5,33.5 39.8,37.8 42.6,47.2" fill="none" stroke="#ff6b00" stroke-width="0.65" stroke-dasharray="1.6,0.9" stroke-linecap="round" />',
-        '    <circle cx="28.0" cy="31.8" r="0.85" fill="#ff6b00" stroke="#0f172a" stroke-width="0.22" />',
         f'    <path d="{teeth_d}" fill="{c_body}" fill-opacity="0.95" fill-rule="evenodd" stroke="#082f49" stroke-width="0.22" />',
         f'    <path d="{lat_d}" fill="none" stroke="{c_tail}" stroke-width="0.48" stroke-linecap="round" />',
         f'    <path d="{tail_rim_outline}" fill="none" stroke="{c_tail}" stroke-width="0.92" stroke-linejoin="round" />',
         f'    <path d="{hat_d}" fill="{c_hat}" fill-opacity="0.92" fill-rule="evenodd" stroke="#3b0764" stroke-width="0.22" />',
         f'    <path d="{hat_d}" fill="url(#h_hat)" fill-rule="evenodd" stroke="none" />',
-        f'    <ellipse cx="{POM_CX:.2f}" cy="{POM_CY:.2f}" rx="{POM_RX:.2f}" ry="{POM_RY:.2f}" fill="{c_pom}" stroke="#701a75" stroke-width="0.25" />',
-        f'    <text x="36.0" y="18.0" font-family="DejaVu Sans, sans-serif" font-size="6.8" font-weight="bold" fill="{c_temp}" stroke="#713f12" stroke-width="0.2" text-anchor="middle">8°C</text>',
+        f'    <ellipse cx="{POM_CX:.2f}" cy="{POM_CY + dy:.2f}" rx="{POM_RX:.2f}" ry="{POM_RY:.2f}" fill="{c_pom}" stroke="#701a75" stroke-width="0.25" />',
+        f'    <text x="36.0" y="{18.0 + dy:.1f}" font-family="DejaVu Sans, sans-serif" font-size="6.8" font-weight="bold" fill="{c_temp}" stroke="#713f12" stroke-width="0.2" text-anchor="middle">8°C</text>',
+        *extra_wave_svg,
         f'    <path d="{border_d}" fill="none" stroke="{c_border}" stroke-width="2.3" stroke-opacity="0.92" stroke-linejoin="round" />',
-        f'    <text x="{VIEW_HALF:.1f}" y="74.2" font-family="DejaVu Sans, sans-serif" font-size="2.3" fill="#475569" text-anchor="middle">50,0 × 50,0 mm Raute · 0 Farbwechsel (Twill + 1 Garn)</text>',
+        f'    <text x="{VIEW_HALF:.1f}" y="74.2" font-family="DejaVu Sans, sans-serif" font-size="2.3" fill="#475569" text-anchor="middle">{footer_text}</text>',
         "  </g>",
         "",
         '  <g transform="translate(75, 11)" font-family="DejaVu Sans, sans-serif">',
-        '    <text x="0" y="0" font-size="3.2" font-weight="bold" fill="#0f172a">8°C Biber</text>',
-        '    <text x="0" y="3.7" font-size="2.0" fill="#64748b">Guided + Tatami · Stagger 3.7</text>',
+        f'    <text x="0" y="0" font-size="3.2" font-weight="bold" fill="#0f172a">{html.escape(badge["title"])}</text>',
+        f'    <text x="0" y="3.7" font-size="2.0" fill="#64748b">{header_sub}</text>',
         '    <line x1="0" y1="5.8" x2="38" y2="5.8" stroke="#cbd5e1" stroke-width="0.3" />',
         "",
         f'    <rect x="0" y="8.5" width="3.6" height="2.6" rx="0.4" fill="{base_c}" stroke="#0f172a" stroke-width="0.2" />',
@@ -974,8 +1149,8 @@ def build_zonierung_svg(badge: dict, zones: dict) -> str:
         f'    <text x="5" y="12.2" font-size="1.75" fill="#64748b">Unbestickte Basis · {base_c}</text>',
         "",
         f'    <rect x="0" y="15.5" width="3.6" height="2.6" rx="0.4" fill="{c_body}" stroke="#082f49" stroke-width="0.2" />',
-        '    <text x="5" y="16.9" font-size="2.0" font-weight="bold" fill="#0f172a">02 Körper (Guided + Tatami)</text>',
-        '    <text x="5" y="19.2" font-size="1.65" fill="#64748b">Kurve (orange) · Kopf 15° · Pfote 8°</text>',
+        '    <text x="5" y="16.9" font-size="2.0" font-weight="bold" fill="#0f172a">02 Körper (Random-Tatami)</text>',
+        '    <text x="5" y="19.2" font-size="1.65" fill="#64748b">Rücken -35° · Kopf 15° · Pfote 8°</text>',
         "",
         f'    <rect x="0" y="22.5" width="3.6" height="2.6" rx="0.4" fill="{c_tail}" stroke="#164e63" stroke-width="0.2" />',
         '    <text x="5" y="23.9" font-size="2.0" font-weight="bold" fill="#0f172a">03 Kelle (Rand + Gitter)</text>',
@@ -986,12 +1161,12 @@ def build_zonierung_svg(badge: dict, zones: dict) -> str:
         '    <text x="5" y="33.2" font-size="1.75" fill="#64748b">Rippen 82° · Kuppel 0° · Radial</text>',
         "",
         f'    <rect x="0" y="36.5" width="3.6" height="2.6" rx="0.4" fill="{c_temp}" stroke="#713f12" stroke-width="0.2" />',
-        '    <text x="5" y="37.9" font-size="2.0" font-weight="bold" fill="#0f172a">05 Text «8°C»</text>',
-        '    <text x="5" y="40.2" font-size="1.75" fill="#64748b">2-Rail-Satin · Trim nach Zeichen</text>',
+        f'    <text x="5" y="37.9" font-size="2.0" font-weight="bold" fill="#0f172a">{"05 «8°C» &amp; Dreifachwelle" if is_round else "05 Text «8°C»"}</text>',
+        f'    <text x="5" y="40.2" font-size="1.75" fill="#64748b">{wave_legend_text}</text>',
         "",
         f'    <rect x="0" y="43.5" width="3.6" height="2.6" rx="0.4" fill="{c_border}" stroke="#7f1d1d" stroke-width="0.2" />',
         '    <text x="5" y="44.9" font-size="2.0" font-weight="bold" fill="#0f172a">06 Kettelrand</text>',
-        '    <text x="5" y="47.2" font-size="1.75" fill="#64748b">2-Rail-Satin 2,3 mm · 0,36 mm</text>',
+        f'    <text x="5" y="47.2" font-size="1.75" fill="#64748b">{"2-Rail-Satin Kreis 2,4 mm · 0,36 mm" if is_round else "2-Rail-Satin 2,3 mm · 0,36 mm"}</text>',
         "",
         '    <line x1="0" y1="50.5" x2="38" y2="50.5" stroke="#cbd5e1" stroke-width="0.3" />',
         '    <text x="0" y="53.6" font-size="1.8" fill="#475569">Einziges Garn:</text>',
@@ -1019,9 +1194,22 @@ def main() -> int:
         },
     )
 
-    (BIBER_DIR / "abzeichen.svg").write_text(build_abzeichen_svg(badge, zones), encoding="utf-8")
-    (BIBER_DIR / "zonierung.svg").write_text(build_zonierung_svg(badge, zones), encoding="utf-8")
+    (BIBER_DIR / "abzeichen.svg").write_text(build_abzeichen_svg(badge, zones, variant="diamond"), encoding="utf-8")
+    (BIBER_DIR / "zonierung.svg").write_text(build_zonierung_svg(badge, zones, variant="diamond"), encoding="utf-8")
     print("Wrote badges/08-biber/abzeichen.svg and badges/08-biber/zonierung.svg")
+
+    rund_matches = [b for b in data["badges"] if b["slug"] == "08-biber-rund"]
+    if rund_matches:
+        rund_badge = rund_matches[0]
+        rund_dir = ROOT / "badges" / "08-biber-rund"
+        rund_dir.mkdir(parents=True, exist_ok=True)
+        (rund_dir / "abzeichen.svg").write_text(
+            build_abzeichen_svg(rund_badge, zones, variant="round"), encoding="utf-8"
+        )
+        (rund_dir / "zonierung.svg").write_text(
+            build_zonierung_svg(rund_badge, zones, variant="round"), encoding="utf-8"
+        )
+        print("Wrote badges/08-biber-rund/abzeichen.svg and badges/08-biber-rund/zonierung.svg")
     return 0
 
 

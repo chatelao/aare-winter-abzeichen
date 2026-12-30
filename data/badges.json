@@ -46,6 +46,36 @@
       ]
     },
     {
+      "slug": "08-biber-rund",
+      "temp_c": 8,
+      "label": "8°C",
+      "name": "Biber (Rund)",
+      "title": "8°C Biber (Rund)",
+      "temp_position": "top",
+      "base_color": "#0F306C",
+      "motif_color": "#36A9D2",
+      "base_color_name": "Dunkelblau",
+      "motif_color_name": "Hellblau",
+      "body_angle": -35,
+      "body_row_spacing_mm": 0.26,
+      "body_pull_comp_mm": 0.15,
+      "underlay_spacing_mm": 1.15,
+      "underlay_angle": 55,
+      "text_row_spacing_mm": 0.38,
+      "border_row_spacing_mm": 0.36,
+      "border_pull_comp_mm": 0.20,
+      "notes": "Kreisrunde Variante (Ø 68,8 mm) mit identischem Biber- & 8°C-Emblem sowie einer durchgehenden Dreifachwelle (1 Satinstich) inspiriert von den österreichischen Schwimmabzeichen.",
+      "steps": [
+        {"step": "01", "color": "motiv", "element": "Kelle (Gitter & Rand)", "area": "Biberschwanz", "stitch": "Bean-Stitch-Gitter (+58°/-18°) + gepaarter 2-Rail-Satin-Rand (0,38 mm)", "reason": "Saubere Verankerung unter dem Kellenrand ohne offene Fadenenden"},
+        {"step": "02", "color": "motiv", "element": "Biberkörper, Kopf & Pfoten", "area": "Rücken -35°, Kopf 15°, Pfote 8°", "stitch": "Random-Split-Tatami (0,26 mm, Stagger 3.7, Jitter 35 %) + Underlay", "reason": "Organische Fell-Textur ohne diagonale Streifenbildung"},
+        {"step": "03", "color": "motiv", "element": "Nagezähne", "area": "Zwei klare Schneidezähne", "stitch": "2-Rail-Satinsäulen waagerecht (0,34 mm, sauberer Mittelspalt)", "reason": "Scharfe Kontur ohne Auslaufen"},
+        {"step": "04", "color": "motiv", "element": "Wintermütze & Bommel", "area": "7 Rippen + Kuppel + radialer Bommel", "stitch": "Rippen 82° (0,28 mm), Kuppel 0° (0,26 mm), Bommel radial (Ø 0,90 mm Innenloch)", "reason": "Hoher plastischer Kontrast und sichere Bommel-Dichte"},
+        {"step": "05a", "color": "motiv", "element": "Temperatur «8°C»", "area": "Oberer Kreisbogen", "stitch": "Gepaarte 2-Rail-Satinsäulen (durchgehende 8, rundes °, C)", "reason": "Identisches Emblem wie Rautenvariante"},
+        {"step": "05b", "color": "motiv", "element": "Dreifachwelle", "area": "Unter dem Biber (42 mm breit)", "stitch": "Einzelne durchgehende 2-Rail-Satinsäule (0,36 mm, Contour-Underlay)", "reason": "3 geschwungene Wellenkämme inspiriert von österreichischen Schwimmabzeichen"},
+        {"step": "06", "color": "motiv", "element": "Kreisrunder Kettelrand", "area": "Ø 68,8 mm Kreis (2,4 mm breit)", "stitch": "Gepaarte 2-Rail-Satinsäule (0,36 mm, Pull +0,20 mm, Contour- & Zigzag-Underlay)", "reason": "Gleichmässiger radialer Merrowed-Edge-Abschluss ohne Rung-Verzerrung"}
+      ]
+    },
+    {
       "slug": "07-aesche",
       "temp_c": 7,
       "label": "7°C",
